@@ -1,0 +1,30 @@
+---
+import Base from './Base.astro';
+
+const { title, login = false } = Astro.props;
+const path = Astro.url.pathname;
+const sections = [['/admin/', 'Productos'], ['/admin/categorias/', 'Categorías'], ['/admin/negocio/', 'Negocio']];
+---
+<Base title={title} admin>
+  <header class="border-b border-line">
+    <div class="container-content flex min-h-[72px] flex-wrap items-center justify-between gap-2 py-3">
+      <a class="flex min-h-11 items-center gap-2.5 font-semibold tracking-tight" href={login ? '/' : '/admin/'}>
+        <img src="/favicon.svg" alt="" width="36" height="36" />
+        {login ? 'Catálogo de la tienda' : 'Administración'}
+      </a>
+      <div class="flex items-center gap-1">
+        <a class="nav-link" href="/">Ver catálogo</a>
+        {!login && <button class="nav-link" type="button" id="cerrar-sesion" hidden>Cerrar sesión</button>}
+      </div>
+    </div>
+    {!login && (
+      <nav class="container-content flex flex-wrap gap-1 pb-3" id="admin-nav" aria-label="Administración" hidden>
+        {sections.map(([href, label]) => <a class="nav-link" href={href} aria-current={path === href ? 'page' : undefined}>{label}</a>)}
+      </nav>
+    )}
+  </header>
+  <main class="container-content flex-1 py-10 sm:py-16" id="contenido" tabindex="-1">
+    <noscript>Activa JavaScript para usar la administración.</noscript>
+    <slot />
+  </main>
+</Base>

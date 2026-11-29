@@ -1,0 +1,135 @@
+---
+import Admin from '../../../layouts/Admin.astro';
+---
+<Admin title="Acceso administrativo | Catálogo de la tienda" login>
+  <section class="mx-auto w-full max-w-md">
+    <h1>Acceso administrativo</h1>
+    <form class="mt-8 grid gap-5 rounded-xl border border-line p-5 sm:p-7" id="login" method="post" novalidate>
+      <div>
+        <label for="usuario">Usuario</label>
+        <input class="mt-1" id="usuario" name="username" autocomplete="username" maxlength="64" required />
+      </div>
+      <div>
+        <label for="clave">Contraseña</label>
+        <input class="mt-1" id="clave" name="password" type="password" autocomplete="current-password" required />
+      </div>
+      <div id="verificacion" class="min-w-0"></div>
+      <p id="estado-acceso" class="text-sm text-muted empty:hidden" role="status"></p>
+      <button class="button" type="submit" disabled>Entrar</button>
+    </form>
+  </section>
+</Admin>
+
+<script>
+  import { loginSchema } from '../../../../supabase/functions/_shared/auth';
+  import { publishableKey, supabaseUrl } from '../../../lib/catalog/client';
+  import { adminClient, loginDestination, recordActivity } from '../../../lib/admin/session';
+
+  type Widget = {
+    render: (container: HTMLElement, options: Record<string, unknown>) => string;
+    reset: (id: string) => void;
+  };
+
+  const form = document.querySelector<HTMLFormElement>('#login')!;
+  const widgetContainer = document.querySelector<HTMLElement>('#verificacion')!;
+  const status = document.querySelector<HTMLElement>('#estado-acceso')!;
+  const submit = form.querySelector<HTMLButtonElement>('button')!;
+  const sitekey = import.meta.env.PUBLIC_TURNSTILE_AUTH_SITEKEY;
+  const client = adminClient();
+  const widget = () => (window as Window & { turnstile?: Widget }).turnstile;
+  let widgetId: string;
+  let captchaToken = '';
+  let submitting = false;
+
+  if (!client || !sitekey) {
+    status.textContent = 'El acceso administrativo está pendiente de configuración.';
+  } else {
+    const script = document.createElement('script');
+    script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    script.async = true;
+    script.onload = () => {
+      widgetId = widget()!.render(widgetContainer, {
+        sitekey,
+        language: 'es',
+        size: 'flexible',
+        callback: (token: string) => {
+          captchaToken = token;
+          submit.disabled = submitting;
+        },
+        'expired-callback': () => {
+          captchaToken = '';
+          submit.disabled = true;
+          widget()?.reset(widgetId);
+        },
+        'error-callback': () => {
+          captchaToken = '';
+          submit.disabled = true;
+          status.textContent = 'No pudimos cargar la verificación. Recarga la página para reintentar.';
+        },
+      });
+    };
+    script.onerror = () => {
+      status.textContent = 'No pudimos cargar la verificación. Recarga la página para reintentar.';
+    };
+    document.head.append(script);
+  }
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!client || submitting || !captchaToken) return;
+    const fields = new FormData(form);
+    const result = loginSchema.safeParse({ username: fields.get('username'), password: fields.get('password'), captchaToken });
+    if (!result.success) {
+      const field = result.error.issues[0].path[0] === 'username' ? 'username' : 'password';
+      status.textContent = field === 'username' ? 'Introduce el usuario.' : 'Usa al menos 16 caracteres y un máximo de 72 bytes.';
+      const input = form.elements.namedItem(field) as HTMLInputElement;
+      input.setAttribute('aria-invalid', 'true');
+      input.setAttribute('aria-describedby', status.id);
+      input.focus();
+      return;
+    }
+    form.querySelectorAll('[aria-invalid]').forEach((input) => {
+      input.removeAttribute('aria-invalid');
+      input.removeAttribute('aria-describedby');
+    });
+
+    submitting = true;
+    submit.disabled = true;
+    status.textContent = 'Comprobando el acceso…';
+    try {
+      const response = await fetch(new URL('/functions/v1/admin-login', supabaseUrl), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: publishableKey },
+        body: JSON.stringify(result.data),
+        cache: 'no-store',
+        signal: AbortSignal.timeout(10_000),
+      });
+      if (!response.ok) {
+        const details = await response.json().catch(() => null);
+        if (details?.error?.code === 'CAPTCHA_FAILED') {
+          status.textContent = 'No se pudo verificar la solicitud. Inténtalo de nuevo.';
+          return;
+        }
+        const messages: Record<number, string> = {
+          400: 'Revisa los datos de acceso.',
+          401: 'Usuario o contraseña incorrectos.',
+          403: 'La sesión no tiene acceso administrativo.',
+          429: 'Hay demasiados intentos. Espera antes de volver a intentarlo.',
+        };
+        status.textContent = messages[response.status] ?? 'El acceso no está disponible temporalmente.';
+        return;
+      }
+      const { access_token, refresh_token } = await response.json();
+      const { error } = await client.auth.setSession({ access_token, refresh_token });
+      if (error) throw error;
+      recordActivity();
+      location.replace(loginDestination(new URLSearchParams(location.search).get('returnTo')));
+    } catch {
+      status.textContent = 'El acceso no está disponible temporalmente. Intenta de nuevo.';
+    } finally {
+      submitting = false;
+      captchaToken = '';
+      widget()?.reset(widgetId);
+    }
+  });
+</script>

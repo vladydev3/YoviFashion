@@ -1,0 +1,147 @@
+---
+import Admin from '../../../layouts/Admin.astro';
+import { businessDays, businessTextFields } from '../../../lib/contracts/business';
+---
+<Admin title="Negocio | Administración">
+  <div class="max-w-3xl">
+    <h1>Negocio</h1>
+    <p class="mt-2 text-muted">Regla, La Habana · Cuba</p>
+    <p id="estado-negocio" class="mt-5 text-muted empty:hidden" role="status">Comprobando el acceso…</p>
+    <form id="negocio" class="mt-8 rounded-xl border border-line p-5 sm:p-8" method="post" novalidate hidden>
+      <fieldset class="grid gap-7">
+        <section class="grid gap-5 sm:grid-cols-2" aria-labelledby="datos-negocio">
+          <h2 id="datos-negocio" class="sm:col-span-2">Información y contacto</h2>
+          {businessTextFields.map(({ key, label, kind }) => (
+            <div class:list={[{ 'sm:col-span-2': ['name', 'description', 'address', 'map_embed_url', 'map_directions_url'].includes(key) }]}>
+              <label for={'negocio-' + key}>{label}</label>
+              {kind === 'textarea'
+                ? <textarea class="mt-1" id={'negocio-' + key} name={key} rows="4" aria-describedby={'error-' + key}></textarea>
+                : <input class="mt-1" type={kind} id={'negocio-' + key} name={key} aria-describedby={'error-' + key} />}
+              <p class="mt-1 text-sm text-danger empty:hidden" id={'error-' + key}></p>
+            </div>
+          ))}
+        </section>
+        <section class="border-t border-line pt-5" aria-labelledby="horario-negocio">
+          <h2 id="horario-negocio">Horario de atención</h2>
+          <div class="mt-4">
+            <label for="estado-atencion">Estado de atención</label>
+            <select class="mt-1" id="estado-atencion" name="opening_status" aria-describedby="error-opening_status">
+              <option value="closed_temporarily">Cerrada temporalmente</option>
+              <option value="weekly_schedule">Horario semanal</option>
+            </select>
+            <p class="mt-1 text-sm text-danger empty:hidden" id="error-opening_status"></p>
+          </div>
+          <p class="mt-4 text-sm text-muted">Deja ambas horas vacías para indicar que el día está cerrado. Las horas se interpretan en La Habana.</p>
+          <div class="mt-3 divide-y divide-line">
+            {businessDays.map((day, index) => (
+              <fieldset class="grid grid-cols-2 gap-3 py-3">
+                <legend class="pt-3 font-medium">{day}</legend>
+                <label>Apertura
+                  <input class="mt-1 min-w-0" type="time" name={'opens-' + index} aria-label={'Apertura del ' + day.toLowerCase()} aria-describedby={'error-day-' + index} />
+                </label>
+                <label>Cierre
+                  <input class="mt-1 min-w-0" type="time" name={'closes-' + index} aria-label={'Cierre del ' + day.toLowerCase()} aria-describedby={'error-day-' + index} />
+                </label>
+                <p class="col-span-2 text-sm text-danger empty:hidden" id={'error-day-' + index}></p>
+              </fieldset>
+            ))}
+          </div>
+        </section>
+        <p id="guardado-negocio" class="text-sm text-muted empty:hidden" role="status"></p>
+        <button type="submit" class="button justify-self-start">Guardar borrador del negocio</button>
+      </fieldset>
+    </form>
+  </div>
+</Admin>
+
+<script>
+  import { z } from 'zod';
+  import { requireAdmin } from '../../../lib/admin/session';
+  import { guardDraft } from '../../../lib/admin/draft-guard';
+  import { businessDays, businessDraftSchema, businessTextFields } from '../../../lib/contracts/business';
+
+  const form = document.querySelector<HTMLFormElement>('#negocio')!;
+  const status = document.querySelector<HTMLElement>('#estado-negocio')!;
+  const notice = document.querySelector<HTMLElement>('#guardado-negocio')!;
+  const fields = form.querySelector<HTMLFieldSetElement>('fieldset')!;
+  const guard = guardDraft(form);
+  const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
+  const revisionSchema = z.object({ revision: z.number().int().positive() });
+
+  async function load() {
+    const client = await requireAdmin(status);
+    if (!client) return;
+    status.textContent = 'Cargando datos del negocio…';
+    const { data, error } = await client.from('business_settings').select('*').eq('id', 1)
+      .abortSignal(AbortSignal.timeout(10_000)).single();
+    if (error || !data) {
+      status.textContent = 'No pudimos cargar los datos. Recarga la página para reintentar.';
+      return;
+    }
+    let revision = data.revision;
+    for (const { key } of businessTextFields) field(key).value = data[key] ?? '';
+    field('opening_status').value = data.opening_status;
+    for (const [index, day] of data.schedule.entries()) {
+      field('opens-' + index).value = day?.opens ?? '';
+      field('closes-' + index).value = day?.closes ?? '';
+    }
+    status.textContent = '';
+    form.hidden = false;
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (fields.disabled) return;
+      for (const item of form.querySelectorAll<HTMLElement>('[id^=error-]')) item.textContent = '';
+      for (const item of form.querySelectorAll('[aria-invalid]')) item.removeAttribute('aria-invalid');
+      notice.textContent = '';
+      const draft = businessDraftSchema.safeParse({
+        ...Object.fromEntries(businessTextFields.map(({ key }) => [key, field(key).value.trim()])),
+        opening_status: field('opening_status').value,
+        schedule: businessDays.map((_, index) => {
+          const opens = field('opens-' + index).value;
+          const closes = field('closes-' + index).value;
+          return opens || closes ? { opens, closes } : null;
+        }),
+      });
+      if (!draft.success) {
+        let first: HTMLElement | undefined;
+        for (const issue of draft.error.issues) {
+          const [key, index, time] = issue.path;
+          const day = key === 'schedule' && typeof index === 'number';
+          const message = document.getElementById('error-' + (day ? 'day-' + index : String(key)));
+          const input = field(day ? (time === 'closes' ? 'closes-' : 'opens-') + index : String(key));
+          if (message) message.textContent = issue.message;
+          if (input) {
+            input.setAttribute('aria-invalid', 'true');
+            first ??= input;
+          }
+        }
+        notice.textContent = 'Revisa los campos indicados.';
+        first?.focus();
+        return;
+      }
+      notice.textContent = 'Guardando datos del negocio…';
+      fields.disabled = true;
+      const result = await client.rpc('admin_save_business', {
+        p_settings: draft.data, p_expected_revision: revision,
+      }).single();
+      fields.disabled = false;
+      const saved = revisionSchema.safeParse(result.data);
+      if (result.error || !saved.success) {
+        const messages: Record<string, string> = {
+          EDIT_CONFLICT: 'Este registro cambió en otra sesión. Recarga para ver la versión actual.',
+          INVALID_BUSINESS_URL: 'Revisa los enlaces del negocio.',
+          INVALID_WHATSAPP: 'Revisa el número de WhatsApp.',
+          INVALID_SCHEDULE: 'Revisa los intervalos del horario semanal.',
+        };
+        notice.textContent = messages[result.error?.message ?? ''] ?? 'No pudimos guardar los datos del negocio.';
+        return;
+      }
+      revision = saved.data.revision;
+      field('whatsapp_number').value = draft.data.whatsapp_number ?? '';
+      guard.reset();
+      notice.textContent = 'Borrador del negocio guardado.';
+    });
+  }
+
+  void load();
+</script>

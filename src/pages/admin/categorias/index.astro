@@ -1,0 +1,188 @@
+---
+import Admin from '../../../layouts/Admin.astro';
+---
+<Admin title="Categorías | Administración">
+  <h1>Categorías</h1>
+  <p class="mt-2 text-muted">Organiza las categorías y subcategorías del catálogo.</p>
+  <p id="estado-categorias" class="mt-5 text-muted empty:hidden" role="status">Comprobando el acceso…</p>
+  <div id="panel-categorias" class="mt-8 grid items-start gap-6 lg:grid-cols-[1fr_26rem]" hidden>
+    <section aria-labelledby="titulo-lista" class="rounded-xl border border-line p-4 sm:p-6">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
+        <h2 id="titulo-lista">Categorías guardadas</h2>
+        <button id="nueva-categoria" type="button" class="button-secondary">Nueva categoría</button>
+      </div>
+      <ul id="lista-categorias" class="divide-y divide-line"></ul>
+    </section>
+    <form id="categoria" class="rounded-xl border border-line p-4 sm:p-6" method="post" novalidate>
+      <fieldset class="grid gap-4">
+        <legend id="titulo-editor" class="mb-4 text-xl font-semibold">Nueva categoría</legend>
+        <div>
+          <label for="nombre-categoria">Nombre</label>
+          <input class="mt-1" id="nombre-categoria" name="name" required aria-describedby="estado-categoria" />
+        </div>
+        <div>
+          <label for="padre-categoria">Categoría principal</label>
+          <select class="mt-1" id="padre-categoria" name="parent">
+            <option value="">Ninguna · Es una categoría principal</option>
+          </select>
+        </div>
+        <div>
+          <label for="orden-categoria">Posición</label>
+          <input class="mt-1" id="orden-categoria" name="position" type="number" min="0" step="1" value="0" required />
+        </div>
+        <p id="estado-categoria" class="text-sm text-muted empty:hidden" role="status"></p>
+        <div class="flex flex-wrap gap-2">
+          <button type="submit" class="button">Guardar categoría</button>
+          <button id="retirar-categoria" type="button" class="button-secondary" hidden></button>
+        </div>
+      </fieldset>
+    </form>
+  </div>
+  <template id="fila-categoria">
+    <li class="flex flex-wrap items-center justify-between gap-2 py-3">
+      <div class="min-w-0"><p class="font-medium wrap-anywhere" data-name></p><p class="text-sm text-muted" data-detail></p></div>
+      <button class="button-secondary text-sm" type="button">Editar</button>
+    </li>
+  </template>
+</Admin>
+
+<script>
+  import { z } from 'zod';
+  import { requireAdmin } from '../../../lib/admin/session';
+  import { guardDraft } from '../../../lib/admin/draft-guard';
+
+  const categorySchema = z.object({
+    id: z.uuid(), name: z.string(), parent_id: z.uuid().nullable(), position: z.number().int(),
+    is_active: z.boolean(), revision: z.number().int(),
+  });
+  type Category = z.infer<typeof categorySchema>;
+  const status = document.querySelector<HTMLElement>('#estado-categorias')!;
+  const form = document.querySelector<HTMLFormElement>('#categoria')!;
+  const fields = form.querySelector<HTMLFieldSetElement>('fieldset')!;
+  const notice = document.querySelector<HTMLElement>('#estado-categoria')!;
+  const list = document.querySelector<HTMLUListElement>('#lista-categorias')!;
+  const template = document.querySelector<HTMLTemplateElement>('#fila-categoria')!;
+  const name = document.querySelector<HTMLInputElement>('#nombre-categoria')!;
+  const parent = document.querySelector<HTMLSelectElement>('#padre-categoria')!;
+  const position = document.querySelector<HTMLInputElement>('#orden-categoria')!;
+  const toggle = document.querySelector<HTMLButtonElement>('#retirar-categoria')!;
+  const guard = guardDraft(form);
+  let categories: Category[] = [];
+  let current: Category | undefined;
+
+  function selectCategory(category?: Category) {
+    current = category;
+    document.querySelector<HTMLElement>('#titulo-editor')!.textContent = category ? 'Editar categoría' : 'Nueva categoría';
+    name.value = category?.name ?? '';
+    name.removeAttribute('aria-invalid');
+    position.value = String(category?.position ?? 0);
+    parent.length = 1;
+    for (const main of categories.filter((item) => item.parent_id === null && item.id !== category?.id
+      && (item.is_active || item.id === category?.parent_id))) {
+      parent.add(new Option(main.name + (main.is_active ? '' : ' · Retirada'), main.id));
+    }
+    parent.value = category?.parent_id ?? '';
+    toggle.hidden = !category;
+    toggle.textContent = category?.is_active ? 'Retirar categoría' : 'Restablecer categoría';
+    notice.textContent = '';
+    guard.reset();
+  }
+
+  function choose(category?: Category) {
+    if (fields.disabled) return;
+    if (guard.dirty && !window.confirm('¿Descartar los cambios sin guardar de esta categoría?')) return;
+    selectCategory(category);
+    name.focus();
+  }
+
+  function renderList() {
+    categories.sort((a, b) => a.position - b.position || a.name.localeCompare(b.name, 'es'));
+    list.replaceChildren();
+    for (const main of categories.filter((item) => item.parent_id === null)) {
+      for (const category of [main, ...categories.filter((item) => item.parent_id === main.id)]) {
+        const row = template.content.firstElementChild!.cloneNode(true) as HTMLLIElement;
+        row.classList.toggle('pl-4', category.parent_id !== null);
+        row.querySelector('[data-name]')!.textContent = category.name;
+        row.querySelector('[data-detail]')!.textContent = (category.parent_id ? main.name : 'Principal')
+          + ' · Posición ' + category.position + (category.is_active ? '' : ' · Retirada');
+        const edit = row.querySelector<HTMLButtonElement>('button')!;
+        edit.setAttribute('aria-label', 'Editar ' + category.name);
+        edit.addEventListener('click', () => choose(category));
+        list.append(row);
+      }
+    }
+  }
+
+  async function load() {
+    const client = await requireAdmin(status);
+    if (!client) return;
+    status.textContent = 'Cargando categorías…';
+    const { data, error } = await client.from('categories').select('id,name,parent_id,position,is_active,revision')
+      .abortSignal(AbortSignal.timeout(10_000));
+    const loaded = z.array(categorySchema).safeParse(data);
+    if (error || !loaded.success) {
+      status.textContent = 'No pudimos cargar las categorías. Recarga la página para reintentar.';
+      return;
+    }
+    categories = loaded.data;
+    renderList();
+    selectCategory();
+    status.textContent = '';
+    document.querySelector<HTMLElement>('#panel-categorias')!.hidden = false;
+    document.querySelector<HTMLButtonElement>('#nueva-categoria')!.addEventListener('click', () => choose());
+
+    async function save(active: boolean, useSavedFields = false) {
+      if (fields.disabled) return;
+      const category = current;
+      const title = useSavedFields ? category!.name : name.value.trim();
+      const order = useSavedFields ? category!.position : position.valueAsNumber;
+      const parentId = useSavedFields ? category!.parent_id : parent.value || null;
+      if (Array.from(title).length < 2 || Array.from(title).length > 60) {
+        notice.textContent = 'Escribe un nombre de 2 a 60 caracteres.';
+        name.setAttribute('aria-invalid', 'true');
+        name.focus();
+        return;
+      }
+      name.removeAttribute('aria-invalid');
+      if (!Number.isInteger(order) || order < 0 || order > 2_147_483_647) {
+        notice.textContent = 'Indica una posición entera mayor o igual a cero.';
+        position.focus();
+        return;
+      }
+      fields.disabled = true;
+      notice.textContent = 'Guardando categoría…';
+      const result = await client!.rpc('admin_save_category', {
+        p_name: title, p_parent_id: parentId, p_position: order, p_is_active: active,
+        p_id: category?.id ?? null, p_expected_revision: category?.revision ?? null,
+      }).single();
+      fields.disabled = false;
+      const saved = categorySchema.safeParse(result.data);
+      if (result.error || !saved.success) {
+        const messages: Record<string, string> = {
+          EDIT_CONFLICT: 'Este registro cambió en otra sesión. Recarga para ver la versión actual.',
+          DUPLICATE_CATEGORY: 'Ya existe una categoría con ese nombre dentro del mismo nivel.',
+          INVALID_PARENT: 'Selecciona una categoría principal activa.',
+          CATEGORY_HAS_CHILDREN: 'Reasigna o retira las subcategorías activas antes de retirar esta categoría. Para moverla a otro nivel, reasigna todas sus subcategorías.',
+          CATEGORY_IN_USE: 'Reasigna los productos que solo tienen esta categoría activa antes de retirarla.',
+        };
+        notice.textContent = messages[result.error?.message ?? ''] ?? 'No pudimos guardar la categoría.';
+        return;
+      }
+      categories = categories.filter((item) => item.id !== saved.data.id).concat(saved.data);
+      renderList();
+      selectCategory(saved.data);
+      notice.textContent = useSavedFields ? active ? 'Categoría restablecida.' : 'Categoría retirada.' : 'Borrador de categoría guardado.';
+    }
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      void save(current?.is_active ?? true);
+    });
+    toggle.addEventListener('click', () => {
+      if (!current || (guard.dirty && !window.confirm('¿Descartar los cambios sin guardar antes de cambiar el estado?'))) return;
+      void save(!current.is_active, true);
+    });
+  }
+
+  void load();
+</script>

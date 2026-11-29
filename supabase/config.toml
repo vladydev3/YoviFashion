@@ -1,0 +1,30 @@
+project_id = "catalogo-tienda"
+
+[api]
+enabled = true
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]
+
+[auth]
+enabled = true
+site_url = "http://localhost:4321"
+jwt_expiry = 3600
+enable_signup = false
+enable_anonymous_sign_ins = false
+minimum_password_length = 16
+
+[auth.email]
+enabled = true
+
+[auth.captcha]
+enabled = true
+provider = "turnstile"
+secret = "env(LOCAL_TURNSTILE_AUTH_SECRET)"
+
+[functions.admin-login]
+verify_jwt = false
+import_map = "./functions/admin-login/deno.json"

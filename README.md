@@ -1,0 +1,100 @@
+# Catálogo de la tienda
+
+Catálogo de una tienda física en Regla, La Habana. El sitio usa Astro 7 en salida estática, Vite 8, Tailwind 4, TypeScript y Supabase.
+
+## Alcance de esta entrega
+
+- Inicio en preparación, información de la tienda, carrito vacío, privacidad y página 404. El inicio distingue una instalación sin publicación de un error de Supabase.
+- Migración inicial con categorías, datos del negocio, borradores y autorización para una sola cuenta administrativa.
+- Inicio de sesión por alias, contraseña y Turnstile. El panel permite buscar productos, filtrar retirados, crear y editar borradores y eliminar un borrador sin publicar previa confirmación.
+- Variantes con talla y color, orden editable y disponibilidad inmediata. Los cambios de atributos conservan las identidades históricas. Retirar o restablecer un producto se guarda por separado del borrador.
+- Fotografías desde el editor de un borrador guardado. El navegador genera el detalle y la miniatura WebP, los sube a Supabase Storage y guarda las referencias juntas con el borrador. La primera fotografía es la portada.
+- Administración de categorías de dos niveles y borrador de los datos del negocio, contactos, mapas y horario. Las revisiones protegen las ediciones hechas desde otra sesión.
+- Quedan pendientes el snapshot local y el flujo de publicación, la limpieza de objetos que dejaron de estar referenciados, el catálogo con productos, el carrito operativo, WhatsApp y las valoraciones.
+
+## Vista previa
+
+Requiere Node `22.23.4`, según [.nvmrc](.nvmrc).
+
+~~~powershell
+npm ci
+npm run dev
+~~~
+
+Abre `http://localhost:4321`. Con las variables de Supabase vacías se muestran las páginas públicas iniciales. El acceso administrativo queda pendiente de configuración.
+
+Para comprobar la salida estática local, ejecuta `npm run build:local` y `npm run preview`. `npm run build` queda bloqueado hasta implementar la descarga y validación del snapshot autorizado de publicación.
+
+## Supabase y acceso administrativo local
+
+1. Inicia Docker Desktop o un runtime de contenedores compatible. En PowerShell configura el secreto oficial de prueba de Turnstile antes de arrancar Supabase.
+
+   ~~~powershell
+   $env:LOCAL_TURNSTILE_AUTH_SECRET = '1x0000000000000000000000000000000AA'
+   npx supabase start
+   ~~~
+
+2. Consulta `npx supabase status` para obtener la URL local y las claves. Crea estos archivos a partir de [.env.example](.env.example). Git los ignora.
+
+   | Archivo | Variables |
+   | --- | --- |
+   | `.env` | `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_PUBLISHABLE_KEY` y `PUBLIC_TURNSTILE_AUTH_SITEKEY=1x00000000000000000000AA`. |
+   | `.env.functions` | `APP_ENV=development`, `APP_SITE_URL=http://localhost:4321`, `APP_SUPABASE_PUBLISHABLE_KEY`, `ADMIN_USERNAME=admin` y `ADMIN_AUTH_EMAIL` con el correo que usarás para crear la cuenta. |
+   | `.env.admin` | `SUPABASE_URL` y `APP_SUPABASE_SECRET_KEY` con la clave privilegiada local. |
+
+   Las claves de Turnstile de estos pasos son las [claves oficiales para pruebas](https://developers.cloudflare.com/turnstile/troubleshooting/testing/).
+
+3. Ejecuta `npm run provision-admin` en una terminal interactiva. Introduce el mismo correo de `.env.functions` y una contraseña de al menos 16 caracteres y como máximo 72 bytes UTF-8. El comando oculta la contraseña. Usa `npm run reset-admin` para cambiarla.
+4. En terminales separadas, ejecuta `npx supabase functions serve admin-login --env-file .env.functions` y `npm run dev`. Abre `http://localhost:4321/admin/login/` e inicia sesión con el alias `admin`.
+
+Si ya tenías una base de desarrollo, ejecuta `npx supabase migration up --local` para aplicar las migraciones nuevas conservando tus datos. `npx supabase db reset` recrea exclusivamente la base local y borra su contenido, incluida la cuenta administrativa.
+
+## Pruebas desde un móvil en la misma red
+
+Completa primero la configuración de Supabase y la cuenta administrativa indicada arriba. Este modo requiere `mkcert` instalado en Windows, Docker y acceso a internet para Turnstile. Usa HTTPS porque el editor de fotografías necesita un contexto seguro. Solo expone el servidor de desarrollo en el puerto 4322; las peticiones a Supabase pasan por ese mismo servidor.
+
+1. Conecta el ordenador y el móvil a la misma red Wi-Fi. Ejecuta `ipconfig` y busca la dirección IPv4 del adaptador Wi-Fi.
+2. Arranca Docker y Supabase como se indica arriba. En una terminal, ejecuta el siguiente comando sustituyendo la dirección por la IPv4 del ordenador:
+
+   ~~~powershell
+   npm run dev:mobile -- 192.168.1.166
+   ~~~
+
+   El comando crea un certificado para esa dirección y genera `.env.mobile.functions` a partir de `.env.functions`. Si cambia la dirección IP, repite este paso y reinicia también la función del siguiente paso.
+3. En otra terminal, desde la carpeta del proyecto, ejecuta:
+
+   ~~~powershell
+   npx supabase functions serve admin-login --env-file .env.mobile.functions
+   ~~~
+
+   Si ya tenías ese comando ejecutándose con `.env.functions`, detenlo antes para que la función use el nuevo origen. Mantén abiertas ambas terminales.
+4. Pasa al teléfono **solo** `.mobile/catalogo-ca.crt` e instálalo como certificado de autoridad de confianza. En Android, busca en Ajustes la opción de instalar un certificado de CA; el nombre de la opción varía por dispositivo. En iPhone, instala el perfil y activa la confianza para el certificado en Ajustes > General > Información > Ajustes de confianza de certificados. Nunca copies `rootCA-key.pem` ni `.mobile/key.pem` al teléfono.
+5. En el navegador del móvil abre `https://<IPv4>:4322/admin/login/` y accede con la cuenta administrativa local. Al terminar de probar, puedes eliminar el certificado de confianza del teléfono.
+
+Si el móvil no conecta, comprueba que la red no aísle los dispositivos y que el firewall permita el puerto TCP 4322 desde la red local. Si usas el firewall de Windows y no existe una regla para ese puerto, ejecuta esto en PowerShell **como administrador**:
+
+~~~powershell
+New-NetFirewallRule -DisplayName 'Catálogo desarrollo móvil' -Direction Inbound -Action Allow -Protocol TCP -LocalPort 4322 -RemoteAddress LocalSubnet -Profile Any
+~~~
+
+Para retirar la regla después, ejecuta `Remove-NetFirewallRule -DisplayName 'Catálogo desarrollo móvil'` como administrador. Este modo está destinado a una red de confianza: otros dispositivos de esa red podrán alcanzar el servidor mientras esté activo.
+
+## Cómo verificar
+
+~~~powershell
+npm run check
+npm run test
+npm run db:test
+npm run build:local
+~~~
+
+1. En administración, abre **Nuevo producto**, completa el nombre y guarda. Vuelve a **Productos** y busca el borrador por su nombre.
+2. En el editor guardado, elige **Talla y color**, crea dos combinaciones y guarda. Marca una como disponible y cambia el modo. Comprueba que la combinación anterior aparece «Fuera del borrador» y conserva su disponibilidad. Vuelve al modo anterior y restaura esa combinación.
+3. Añade dos fotos JPEG, PNG o WebP, guárdalas y cambia su orden con **Mover antes**. Comprueba que la nueva portada aparece en la lista y que una cuarta foto se rechaza. Las referencias se guardan al pulsar **Guardar borrador**.
+4. En **Categorías**, crea una subcategoría bajo una categoría principal. Retira la subcategoría y comprueba que deja de aparecer entre las opciones del editor. Si es la única categoría activa de un producto completo y sin retirar, reasigna el producto antes de retirarla.
+5. En **Negocio**, elige **Horario semanal** y prueba un intervalo válido y otro cuyo cierre sea anterior a la apertura. Guarda y vuelve a abrir el formulario. El sitio público continúa en preparación hasta que exista una publicación activa.
+6. Abre el mismo borrador en dos sesiones. Guarda en la primera y luego intenta guardar en la segunda. El panel conserva los cambios locales de la segunda y muestra el conflicto.
+
+## Configuración externa pendiente
+
+El responsable técnico creará el repositorio privado, Supabase Free, Cloudflare Pages Free y los widgets Turnstile de producción. Las funciones administrativas de esta entrega se pueden probar con la instancia local y las claves de prueba de Turnstile. Las fotografías desvinculadas y las cargas que no pudieron confirmarse quedan registradas para limpieza posterior.

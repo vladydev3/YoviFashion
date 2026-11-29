@@ -1,0 +1,31 @@
+{
+  "name": "catalogo-tienda",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "dev:mobile": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/mobile-dev.ps1",
+    "check": "astro check",
+    "build": "astro build",
+    "build:local": "astro build --mode local-preview",
+    "preview": "astro preview",
+    "test": "vitest run",
+    "db:test": "supabase test db",
+    "provision-admin": "node --env-file-if-exists=.env.admin scripts/admin-account.mjs provision",
+    "reset-admin": "node --env-file-if-exists=.env.admin scripts/admin-account.mjs reset"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.119.2",
+    "@tailwindcss/vite": "4.3.5",
+    "astro": "7.4.13",
+    "tailwindcss": "4.3.5",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "supabase": "3.4.0",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}

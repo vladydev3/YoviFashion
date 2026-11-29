@@ -1,0 +1,412 @@
+---
+import { genderLabels } from '../lib/contracts/product';
+import { variantModes } from '../lib/contracts/variants';
+
+interface Props {
+  edit?: boolean;
+}
+const { edit = false } = Astro.props;
+---
+<div class="max-w-3xl">
+  <a class="nav-link -ml-2" href="/admin/">Volver a productos</a>
+  <h1 class="mt-2">{edit ? 'Editar borrador' : 'Nuevo producto'}</h1>
+  <p id="estado-editor" class="mt-5 text-muted empty:hidden" role="status">Comprobando el acceso…</p>
+  <form id="producto" class="mt-8 grid gap-5 rounded-xl border border-line p-5 sm:p-8" data-edit={String(edit)} novalidate hidden>
+    <p class="text-sm text-muted">Puedes guardar el borrador con solo el nombre.</p>
+    <div>
+      <label for="nombre">Nombre</label>
+      <input class="mt-1" id="nombre" name="name" required />
+      <p id="error-name" class="mt-1 text-sm text-danger empty:hidden"></p>
+    </div>
+    <div>
+      <label for="descripcion">Descripción</label>
+      <textarea class="mt-1" id="descripcion" name="description" rows="5"></textarea>
+      <p id="error-description" class="mt-1 text-sm text-danger empty:hidden"></p>
+    </div>
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div>
+        <label for="genero">Género</label>
+        <select class="mt-1" id="genero" name="gender">
+          {Object.entries(genderLabels).map(([value, label]) => <option value={value} selected={value === 'unisex'}>{label}</option>)}
+        </select>
+      </div>
+      <div>
+        <label for="precio">Precio en USD</label>
+        <input class="mt-1" id="precio" name="price" inputmode="decimal" placeholder="0,00" />
+        <p id="error-price" class="mt-1 text-sm text-danger empty:hidden"></p>
+      </div>
+    </div>
+    <fieldset id="categorias" aria-describedby="error-categoryIds">
+      <legend class="font-medium">Categorías</legend>
+      <div class="mt-2 grid gap-2 sm:grid-cols-2" id="opciones-categorias"></div>
+      <p id="error-categoryIds" class="mt-1 text-sm text-danger empty:hidden"></p>
+    </fieldset>
+    <fieldset class="grid gap-3 border-t border-line pt-4" id="variantes">
+      <legend class="text-lg font-semibold">Variantes</legend>
+      <div>
+        <label for="modo-variante">Atributos del producto</label>
+        <select class="mt-1" id="modo-variante" aria-describedby="error-variantes">
+          {Object.entries(variantModes).map(([value, label]) => <option value={value}>{label}</option>)}
+        </select>
+      </div>
+      <datalist id="sugerencias-talla">
+        {['S', 'M', 'L', 'XL', '36', '37', '38', '39', '40', '41', '42'].map((size) => <option value={size} />)}
+      </datalist>
+      <ol class="grid gap-3"></ol>
+      <button class="button-secondary justify-self-start" type="button" data-add>Agregar variante</button>
+      <p id="error-variantes" class="text-sm text-danger empty:hidden" role="alert" data-variant-error></p>
+      <template>
+        <li class="grid gap-3 rounded-xl border border-line p-3">
+          <p class="text-sm font-semibold text-muted" data-row-label></p>
+          <div class="grid gap-3 sm:grid-cols-2">
+            <label data-size>Talla <input class="mt-1" list="sugerencias-talla" aria-describedby="error-variantes" /></label>
+            <label data-color>Color <input class="mt-1" aria-describedby="error-variantes" /></label>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button class="button-secondary text-sm" type="button" data-up>Mover antes</button>
+            <button class="button-secondary text-sm" type="button" data-down>Mover después</button>
+            <button class="button-secondary text-sm" type="button" data-remove>Quitar variante</button>
+          </div>
+        </li>
+      </template>
+    </fieldset>
+    <fieldset class="grid gap-3 border-t border-line pt-4" id="fotografias" hidden={!edit}>
+      <legend class="text-lg font-semibold">Fotografías</legend>
+      <label for="seleccionar-fotos">Agregar fotos</label>
+      <input class="min-w-0" id="seleccionar-fotos" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple aria-describedby="limite-fotos estado-fotos" />
+      <p class="text-sm text-muted" id="limite-fotos">Hasta 3 fotos JPEG, PNG o WebP de 12 MiB cada una. La primera será la portada.</p>
+      <p class="text-sm text-muted empty:hidden" id="estado-fotos" data-photo-status role="status"></p>
+      <ol class="grid gap-3"></ol>
+      <template>
+        <li class="flex flex-wrap items-center gap-3 rounded-xl border border-line p-3">
+          <img class="h-20 w-16 rounded-lg bg-surface object-contain" width="64" height="80" />
+          <div class="min-w-0 flex-1">
+            <p class="mb-2 text-sm font-semibold" data-photo-label></p>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" class="button-secondary text-sm" data-before>Mover antes</button>
+              <button type="button" class="button-secondary text-sm" data-after>Mover después</button>
+              <button type="button" class="button-secondary text-sm" data-delete>Quitar foto</button>
+            </div>
+          </div>
+        </li>
+      </template>
+    </fieldset>
+    {!edit && <p id="ayuda-fotos" class="text-sm text-muted">Guarda el borrador para añadir fotografías.</p>}
+    <p id="estado-guardado" class="text-muted empty:hidden" role="status"></p>
+    <div class="flex flex-wrap gap-2">
+      <button class="button" type="submit">Guardar borrador</button>
+      <a class="button-secondary" href="/admin/">Volver</a>
+    </div>
+  </form>
+  <section id="disponibilidad" class="mt-8 rounded-xl border border-line p-5 sm:p-8" hidden>
+    <h2>Disponibilidad de variantes</h2>
+    <p class="mt-2 text-sm text-muted">Los cambios de disponibilidad se guardan al pulsar el botón de cada variante.</p>
+    <ul class="mt-3 divide-y divide-line"></ul>
+    <p class="mt-2 text-sm text-muted empty:hidden" id="estado-disponibilidad" role="status"></p>
+    <template>
+      <li class="flex flex-wrap items-center justify-between gap-2 py-3">
+        <div><p class="font-medium wrap-anywhere" data-combination></p><p class="text-sm text-muted" data-availability></p></div>
+        <button type="button" class="button-secondary text-sm"></button>
+      </li>
+    </template>
+  </section>
+  <section class="mt-8 flex flex-wrap items-center gap-3" id="borrar-borrador" hidden>
+    <button type="button" class="button-secondary text-danger">Eliminar borrador</button>
+    <p class="text-sm text-muted empty:hidden" role="status"></p>
+  </section>
+</div>
+
+<script>
+  import { z } from 'zod';
+  import { requireAdmin } from '../lib/admin/session';
+  import { photoEditor } from '../lib/admin/photo-editor';
+  import { variantEditor } from '../lib/admin/variants';
+  import { productDraftSchema } from '../lib/contracts/product';
+
+  const form = document.querySelector<HTMLFormElement>('#producto')!;
+  const status = document.querySelector<HTMLElement>('#estado-editor')!;
+  const saveStatus = document.querySelector<HTMLElement>('#estado-guardado')!;
+  const categories = document.querySelector<HTMLElement>('#opciones-categorias')!;
+  const submit = form.querySelector<HTMLButtonElement>('button[type=submit]')!;
+  const edit = form.dataset.edit === 'true';
+  const name = document.querySelector<HTMLInputElement>('#nombre')!;
+  const description = document.querySelector<HTMLTextAreaElement>('#descripcion')!;
+  const gender = document.querySelector<HTMLSelectElement>('#genero')!;
+  const price = document.querySelector<HTMLInputElement>('#precio')!;
+  const savedDraftSchema = z.object({ id: z.uuid(), revision: z.number().int().positive() });
+  const variantFields = document.querySelector<HTMLFieldSetElement>('#variantes')!;
+  const photoFields = document.querySelector<HTMLFieldSetElement>('#fotografias')!;
+  const runtimeSection = document.querySelector<HTMLElement>('#disponibilidad')!;
+  const runtimeStatus = document.querySelector<HTMLElement>('#estado-disponibilidad')!;
+  const runtimeSchema = z.object({
+    variants: z.array(z.object({
+      id: z.uuid(), size: z.string().nullable(), color: z.string().nullable(),
+      retired: z.boolean(), available: z.boolean(), revision: z.number().int(),
+    })),
+  });
+  const conflict = 'Este registro cambió en otra sesión. Recarga para ver la versión actual.';
+  let dirty = false;
+  let editCount = 0;
+  let productId: string | null = null;
+  let revision: number | null = null;
+
+  window.addEventListener('beforeunload', (event) => {
+    if (dirty) event.preventDefault();
+  });
+  function markDirty() {
+    dirty = true;
+    editCount += 1;
+  }
+  form.addEventListener('input', (event) => {
+    if (event.target !== document.querySelector('#seleccionar-fotos')) markDirty();
+  });
+  const variants = variantEditor(variantFields, markDirty);
+  const photos = photoEditor(photoFields, markDirty, () => name.value);
+
+  async function loadEditor() {
+    const client = await requireAdmin(status);
+    if (!client) return;
+    const bucket = client.storage.from('product-images');
+    const imageUrl = (id: string) => bucket.getPublicUrl(productId + '/' + id + '/thumb.webp').data.publicUrl;
+    async function handleUnusedUploads(paths: string[], transactionFailed: boolean) {
+      if (!paths.length) return '';
+      if (transactionFailed) {
+        const { error } = await bucket.remove(paths);
+        if (!error) return '';
+      }
+      const { error } = await client!.rpc('admin_queue_image_cleanup', { p_product_id: productId, p_paths: paths });
+      return error ? ' No pudimos registrar las fotos temporales para limpieza.' : '';
+    }
+    async function refreshRuntime() {
+      const { data, error } = await client!.rpc('admin_product_operations', { p_product_id: productId })
+        .abortSignal(AbortSignal.timeout(10_000));
+      const snapshot = runtimeSchema.safeParse(data);
+      const list = runtimeSection.querySelector<HTMLUListElement>('ul')!;
+      const rowTemplate = runtimeSection.querySelector<HTMLTemplateElement>('template')!;
+      if (error || !snapshot.success) {
+        runtimeStatus.textContent = 'No pudimos consultar la disponibilidad. Recarga la página para reintentar.';
+        runtimeSection.hidden = false;
+        return [];
+      }
+      list.replaceChildren();
+      for (const variant of snapshot.data.variants) {
+        const row = rowTemplate.content.firstElementChild!.cloneNode(true) as HTMLLIElement;
+        const button = row.querySelector<HTMLButtonElement>('button')!;
+        const combination = [variant.size, variant.color].filter(Boolean).join(' · ') || 'Sin atributos';
+        row.querySelector('[data-combination]')!.textContent = combination;
+        const renderState = () => {
+          row.querySelector('[data-availability]')!.textContent = (variant.available ? 'Disponible' : 'Agotada')
+            + (variant.retired ? ' · Fuera del borrador' : '');
+          button.textContent = variant.available ? 'Marcar agotada' : 'Marcar disponible';
+          button.setAttribute('aria-label', button.textContent + ' ' + combination);
+        };
+        renderState();
+        button.addEventListener('click', async () => {
+          button.disabled = true;
+          runtimeStatus.textContent = 'Actualizando disponibilidad…';
+          const result = await client!.rpc('admin_set_variant_availability', {
+            p_variant_id: variant.id, p_available: !variant.available, p_expected_revision: variant.revision,
+          });
+          button.disabled = false;
+          if (result.error || typeof result.data !== 'number') {
+            runtimeStatus.textContent = result.error?.message === 'EDIT_CONFLICT' ? conflict : 'No pudimos actualizar la disponibilidad.';
+            return;
+          }
+          variant.available = !variant.available;
+          variant.revision = result.data;
+          renderState();
+          runtimeStatus.textContent = 'Cambio aplicado a la disponibilidad.';
+        });
+        list.append(row);
+      }
+      runtimeStatus.textContent = snapshot.data.variants.length ? '' : 'Guarda una combinación para asignarle disponibilidad.';
+      runtimeSection.hidden = false;
+      return snapshot.data.variants;
+    }
+    status.textContent = 'Cargando formulario…';
+    if (edit) {
+      const id = z.uuid().safeParse(new URLSearchParams(location.search).get('id'));
+      if (!id.success) {
+        status.textContent = 'El enlace de edición no contiene un identificador válido.';
+        return;
+      }
+      productId = id.data;
+    }
+    const categoryRequest = client.from('categories')
+      .select('id,parent_id,name')
+      .eq('is_active', true)
+      .order('position')
+      .order('name')
+      .abortSignal(AbortSignal.timeout(10_000));
+    const productRequest = productId ? client.from('products')
+      .select('name,description,gender,price_cents,revision,variant_mode,ever_published,product_categories(category_id),variants(size,color,position,is_retired),product_images(id,position,detail_width,detail_height,detail_bytes,thumb_width,thumb_height,thumb_bytes)')
+      .eq('id', productId)
+      .abortSignal(AbortSignal.timeout(10_000))
+      .maybeSingle() : null;
+    const [options, product] = await Promise.all([categoryRequest, productRequest]);
+    if (options.error || product?.error) {
+      status.textContent = 'No pudimos cargar el formulario. Recarga la página para reintentar.';
+      return;
+    }
+    if (edit && !product?.data) {
+      status.textContent = 'No encontramos ese borrador.';
+      return;
+    }
+
+    const selected = new Set(product?.data?.product_categories.map(({ category_id }) => category_id));
+    for (const parent of options.data.filter((option) => option.parent_id === null)) {
+      const group = document.createElement('div');
+      group.className = 'rounded-xl border border-line px-3 py-1';
+      const branch = [parent, ...options.data.filter((option) => option.parent_id === parent.id)];
+      for (const option of branch) {
+        const label = document.createElement('label');
+        label.className = option.parent_id ? 'flex min-h-11 items-center gap-2 pl-4 text-sm' : 'flex min-h-11 items-center gap-2 font-semibold';
+        const input = document.createElement('input');
+        input.type = 'checkbox';
+        input.name = 'categoryIds';
+        input.value = option.id;
+        input.checked = selected.has(option.id);
+        label.append(input, option.name);
+        group.append(label);
+      }
+      categories.append(group);
+    }
+    if (product?.data) {
+      const saved = product.data;
+      name.value = saved.name;
+      description.value = saved.description ?? '';
+      gender.value = saved.gender;
+      price.value = saved.price_cents === null ? '' : (saved.price_cents / 100).toFixed(2).replace('.', ',');
+      revision = saved.revision;
+      variants.set(saved.variant_mode, saved.variants.filter((variant) => !variant.is_retired).sort((a, b) => a.position - b.position));
+      photos.set(saved.product_images.sort((a, b) => a.position - b.position), imageUrl);
+      void refreshRuntime();
+      if (!saved.ever_published) {
+        const deleteSection = document.querySelector<HTMLElement>('#borrar-borrador')!;
+        const deleteButton = deleteSection.querySelector<HTMLButtonElement>('button')!;
+        const deleteStatus = deleteSection.querySelector<HTMLElement>('p')!;
+        deleteSection.hidden = false;
+        deleteButton.addEventListener('click', async () => {
+          if (!window.confirm('¿Eliminar este borrador definitivamente?')) return;
+          deleteButton.disabled = true;
+          const result = await client.rpc('admin_delete_draft', { p_product_id: productId, p_expected_revision: revision });
+          if (result.error) {
+            deleteStatus.textContent = result.error.message === 'EDIT_CONFLICT' ? conflict : 'No pudimos eliminar el borrador.';
+            deleteButton.disabled = false;
+            return;
+          }
+          dirty = false;
+          location.replace('/admin/');
+        });
+      }
+      if (new URLSearchParams(location.search).get('guardado') === '1') {
+        saveStatus.textContent = 'Borrador guardado.';
+        history.replaceState(null, '', '/admin/productos/editar/?id=' + encodeURIComponent(productId!));
+      }
+    }
+
+    status.textContent = '';
+    form.hidden = false;
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (submit.disabled) return;
+      if (photos.checking) {
+        saveStatus.textContent = 'Espera a que termine la comprobación de las fotos.';
+        return;
+      }
+      form.querySelectorAll<HTMLElement>('[id^="error-"]').forEach((message) => { message.textContent = ''; });
+      for (const field of [name, description, price]) {
+        field.removeAttribute('aria-invalid');
+        field.removeAttribute('aria-describedby');
+      }
+      saveStatus.textContent = '';
+      const checked = new FormData(form).getAll('categoryIds');
+      const parsed = productDraftSchema.safeParse({
+        name: name.value, description: description.value, gender: gender.value, price: price.value, categoryIds: checked,
+      });
+      if (!parsed.success) {
+        for (const issue of parsed.error.issues) {
+          const key = String(issue.path[0]);
+          const message = document.getElementById('error-' + key);
+          if (message) message.textContent = issue.message;
+          const field = form.elements.namedItem(key);
+          if (field instanceof HTMLElement && message) {
+            field.setAttribute('aria-invalid', 'true');
+            field.setAttribute('aria-describedby', message.id);
+          }
+        }
+        const first = form.querySelector<HTMLElement>('[aria-invalid="true"]')
+          ?? categories.querySelector<HTMLElement>('input');
+        first?.focus();
+        saveStatus.textContent = 'Revisa los campos indicados.';
+        return;
+      }
+      const combinations = variants.read();
+      if (!combinations.success) {
+        variants.showError(combinations.error);
+        return;
+      }
+
+      submit.disabled = variantFields.disabled = photoFields.disabled = true;
+      saveStatus.textContent = 'Guardando borrador…';
+      const draft = parsed.data;
+      const savedEditCount = editCount;
+      const uploaded: string[] = [];
+      let images;
+      try {
+        images = productId ? await photos.upload(productId, uploaded, async (path, blob) => {
+          const { error } = await bucket.upload(path, blob, { contentType: 'image/webp', upsert: false });
+          if (error) throw new Error('No pudimos subir la fotografía. Vuelve a guardar para reintentar.');
+        }) : null;
+      } catch (error) {
+        const cleanup = await handleUnusedUploads(uploaded, true);
+        photoFields.querySelector<HTMLElement>('[data-photo-status]')!.textContent = '';
+        saveStatus.textContent = (error instanceof Error ? error.message : 'No pudimos preparar las fotografías.') + cleanup;
+        submit.disabled = variantFields.disabled = photoFields.disabled = false;
+        return;
+      }
+      const { data, error } = await client.rpc('admin_save_product', {
+        p_id: productId,
+        p_expected_revision: revision,
+        p_name: draft.name,
+        p_description: draft.description || null,
+        p_gender: draft.gender,
+        p_price_cents: draft.price,
+        p_category_ids: draft.categoryIds,
+        p_variant_mode: combinations.data.mode,
+        p_variants: combinations.data.variants,
+        p_images: images,
+      }).single();
+      const saved = savedDraftSchema.safeParse(data);
+      if (error || !saved.success) {
+        // Only discard uploads once Postgres has confirmed that the draft transaction failed.
+        const cleanup = await handleUnusedUploads(uploaded, !!error && ['PT409', '22023', '23514', '22P02'].includes(error.code));
+        const errors: Record<string, string> = {
+          EDIT_CONFLICT: conflict,
+          INVALID_VARIANTS: 'Revisa las tallas, los colores y las combinaciones repetidas.',
+          INVALID_IMAGES: 'No pudimos verificar las dos versiones de cada fotografía.',
+        };
+        saveStatus.textContent = (errors[error?.message ?? ''] ?? 'No pudimos confirmar el guardado. Recarga para comprobar si se aplicó.') + cleanup;
+        submit.disabled = variantFields.disabled = photoFields.disabled = false;
+        return;
+      }
+      submit.disabled = variantFields.disabled = photoFields.disabled = false;
+
+      dirty = editCount !== savedEditCount;
+      if (!edit && !dirty) {
+        location.replace('/admin/productos/editar/?' + new URLSearchParams({ id: saved.data.id, guardado: '1' }));
+        return;
+      }
+      productId = saved.data.id;
+      revision = saved.data.revision;
+      if (images) photos.set(images, imageUrl);
+      photoFields.hidden = false;
+      document.querySelector<HTMLElement>('#ayuda-fotos')?.setAttribute('hidden', '');
+      void refreshRuntime();
+      saveStatus.textContent = dirty ? 'Borrador guardado. Tienes cambios sin guardar.' : 'Borrador guardado.';
+    });
+  }
+
+  void loadEditor();
+</script>

@@ -1,0 +1,37 @@
+---
+import Base from './Base.astro';
+
+const { title, description } = Astro.props;
+const path = Astro.url.pathname;
+---
+<Base title={title} description={description}>
+  <header class="border-b border-line">
+    <div class="container-content flex min-h-[72px] flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3">
+      <a class="flex min-h-11 items-center gap-2.5 font-semibold tracking-tight" href="/">
+        <img src="/favicon.svg" alt="" width="36" height="36" />
+        Catálogo de la tienda
+      </a>
+      <nav aria-label="Principal" class="flex items-center gap-1">
+        <a class="nav-link" href="/tienda/" aria-current={path === '/tienda/' ? 'page' : undefined}>La tienda</a>
+        <a class="nav-link" href="/carrito/" aria-current={path === '/carrito/' ? 'page' : undefined}>
+          Carrito <span class="rounded-full bg-white px-2 text-xs leading-5 text-ink ring-1 ring-line">0</span>
+        </a>
+      </nav>
+    </div>
+  </header>
+  <main class="flex-1" id="contenido" tabindex="-1">
+    <noscript>
+      <p class="container-content mt-4 text-sm text-muted">Activa JavaScript para consultar el catálogo actualizado y usar el carrito o la administración.</p>
+    </noscript>
+    <slot />
+  </main>
+  <footer class="mt-16 border-t border-line bg-surface sm:mt-24">
+    <div class="container-content flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-5">
+      <p class="text-sm text-muted">Regla, La Habana · Cuba</p>
+      <nav aria-label="Pie de página" class="flex gap-2">
+        <a class="nav-link" href="/privacidad/">Privacidad</a>
+        <a class="nav-link" href="/admin/">Administración</a>
+      </nav>
+    </div>
+  </footer>
+</Base>
