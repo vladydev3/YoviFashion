@@ -9,6 +9,7 @@
     "check": "astro check",
     "build": "astro build",
     "build:local": "astro build --mode local-preview",
+    "snapshot:local": "node --experimental-strip-types --env-file-if-exists=.env --env-file-if-exists=.env.admin scripts/snapshot-local.mjs",
     "preview": "astro preview",
     "test": "vitest run",
     "db:test": "supabase test db",

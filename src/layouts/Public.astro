@@ -1,25 +1,31 @@
 ---
 import Base from './Base.astro';
+import { localSnapshot } from '../lib/catalog/local-snapshot.mjs';
+import { canonicalUrl, metaDescription } from '../lib/catalog/metadata';
 
-const { title, description } = Astro.props;
+const { title, description, indexable, image, structuredData } = Astro.props;
 const path = Astro.url.pathname;
+const snapshot = localSnapshot()?.snapshot;
+const name = snapshot?.settings.name;
 ---
-<Base title={title} description={description}>
+<Base title={title} description={description ? metaDescription(description) : undefined} indexable={indexable}
+  canonical={snapshot ? canonicalUrl(path) : undefined} image={image} structuredData={structuredData}>
   <header class="border-b border-line">
-    <div class="container-content flex min-h-[72px] flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3">
-      <a class="flex min-h-11 items-center gap-2.5 font-semibold tracking-tight" href="/">
-        <img src="/favicon.svg" alt="" width="36" height="36" />
-        Catálogo de la tienda
+    <div class="container-content flex min-h-[60px] items-center justify-between gap-2 py-1.5 sm:min-h-[72px]">
+      <a class="flex min-h-12 min-w-0 items-center gap-2 font-semibold tracking-tight" href="/">
+        <img class="hidden shrink-0 min-[400px]:block" src="/favicon.svg" alt="" width="32" height="32" />
+        <span class="wrap-anywhere">{name ?? 'Catálogo'}</span>
       </a>
-      <nav aria-label="Principal" class="flex items-center gap-1">
+      <nav aria-label="Principal" class="flex shrink-0 items-center gap-1">
         <a class="nav-link" href="/tienda/" aria-current={path === '/tienda/' ? 'page' : undefined}>La tienda</a>
         <a class="nav-link" href="/carrito/" aria-current={path === '/carrito/' ? 'page' : undefined}>
-          Carrito <span class="rounded-full bg-white px-2 text-xs leading-5 text-ink ring-1 ring-line">0</span>
+          Carrito <span id="cart-count" class="rounded-full bg-white px-2 text-xs leading-5 text-ink ring-1 ring-line">0</span>
         </a>
       </nav>
     </div>
   </header>
   <main class="flex-1" id="contenido" tabindex="-1">
+    <p class="container-content mt-4 text-sm text-danger" id="cart-global-notice" role="status" hidden></p>
     <noscript>
       <p class="container-content mt-4 text-sm text-muted">Activa JavaScript para consultar el catálogo actualizado y usar el carrito o la administración.</p>
     </noscript>
@@ -35,3 +41,16 @@ const path = Astro.url.pathname;
     </div>
   </footer>
 </Base>
+<script>
+  import { cartState } from '../lib/catalog/cart';
+  const count = document.getElementById('cart-count')!;
+  const notice = document.getElementById('cart-global-notice')!;
+  const render = () => {
+    const { cart, invalid, unavailable } = cartState();
+    count.textContent = String(cart.items.reduce((sum, item) => sum + item.quantity, 0));
+    notice.textContent = [invalid ? 'No se pudo recuperar el carrito anterior.' : '', unavailable ? 'El carrito se perderá al cerrar o recargar.' : ''].filter(Boolean).join(' ');
+    notice.hidden = !notice.textContent;
+  };
+  window.addEventListener('cart-change', render);
+  render();
+</script>

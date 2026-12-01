@@ -5,9 +5,15 @@ interface Props {
   title: string;
   description?: string;
   admin?: boolean;
+  indexable?: boolean;
+  canonical?: string;
+  image?: string;
+  structuredData?: Record<string, unknown>;
 }
 
-const { title, description = 'Catálogo de una tienda física en Regla, La Habana.', admin = false } = Astro.props;
+const { title, description = 'Catálogo de una tienda física en Regla, La Habana.', admin = false,
+  indexable = false, canonical, image, structuredData } = Astro.props;
+const jsonLd = structuredData && JSON.stringify(structuredData).replace(/</g, '\\u003c');
 ---
 <!doctype html>
 <html lang="es">
@@ -15,7 +21,22 @@ const { title, description = 'Catálogo de una tienda física en Regla, La Haban
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
-    <meta name="robots" content={admin ? 'noindex,nofollow' : 'noindex,follow'} />
+    <meta name="robots" content={admin ? 'noindex,nofollow' : indexable && canonical ? 'index,follow' : 'noindex,follow'} />
+    {canonical && <link rel="canonical" href={canonical} />}
+    {canonical && indexable && (
+      <>
+        <meta property="og:type" content={image ? 'product' : 'website'} />
+        <meta property="og:title" content={title} />
+        <meta property="og:description" content={description} />
+        <meta property="og:url" content={canonical} />
+        <meta name="twitter:card" content={image ? 'summary_large_image' : 'summary'} />
+        <meta name="twitter:title" content={title} />
+        <meta name="twitter:description" content={description} />
+        {image && <meta property="og:image" content={image} />}
+        {image && <meta name="twitter:image" content={image} />}
+      </>
+    )}
+    {jsonLd && <script type="application/ld+json" set:html={jsonLd} />}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>{title}</title>
   </head>

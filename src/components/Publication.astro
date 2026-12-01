@@ -1,0 +1,26 @@
+<section id="publicacion" class="mt-6 rounded-xl border border-line bg-surface p-4 sm:p-6" aria-labelledby="titulo-publicacion" hidden>
+  <div class="flex flex-wrap items-start justify-between gap-4">
+    <div class="min-w-0">
+      <h2 id="titulo-publicacion">Publicación local</h2>
+      <p id="estado-publicacion" class="mt-2 text-sm text-muted" role="status">Consultando la publicación…</p>
+      <p id="cambios-publicacion" class="mt-1 text-sm empty:hidden"></p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <button class="button-secondary" id="consultar-publicacion" type="button">Comprobar estado</button>
+    </div>
+  </div>
+  <p id="comando-publicacion" class="mt-4 text-sm" tabindex="-1" hidden>
+    En la terminal del proyecto, ejecuta <code class="rounded bg-white px-2 py-1 font-medium">npm run snapshot:local</code>.
+  </p>
+</section>
+
+<dialog id="revision-publicacion" class="fixed inset-0 m-auto max-h-[85dvh] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-xl border border-line bg-white p-5 shadow-xl backdrop:bg-ink/50 sm:p-8"
+  aria-labelledby="titulo-revision">
+  <h2 id="titulo-revision">Publicar cambios</h2>
+  <p id="estado-revision" class="mt-2 text-sm text-muted" role="status"></p>
+  <ul id="productos-revision" class="mt-4 divide-y divide-line border-y border-line empty:hidden"></ul>
+  <div class="mt-5 flex flex-wrap justify-end gap-2">
+    <button class="button-secondary" id="cerrar-revision" type="button">Cerrar</button>
+    <button class="button" id="confirmar-publicacion" type="button" disabled>Congelar versión</button>
+  </div>
+</dialog>

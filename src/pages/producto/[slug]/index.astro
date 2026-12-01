@@ -1,0 +1,106 @@
+---
+import type { GetStaticPaths, InferGetStaticPropsType } from 'astro';
+import Public from '../../../layouts/Public.astro';
+import { localSnapshot } from '../../../lib/catalog/local-snapshot.mjs';
+import { canonicalUrl, metaDescription } from '../../../lib/catalog/metadata';
+import { productImageUrl } from '../../../lib/catalog/image-url';
+
+export const getStaticPaths = (() => {
+  const snapshot = localSnapshot()?.snapshot;
+  if (!snapshot) return [];
+  return [
+    ...snapshot.products.map((product) => ({ slug: product.slug, product })),
+    ...snapshot.tombstones.map(({ slug }) => ({ slug, product: null })),
+  ].map(({ slug, product }) => ({
+    params: { slug },
+    props: { product, releaseId: snapshot.releaseId, storeName: snapshot.settings.name },
+  }));
+}) satisfies GetStaticPaths;
+
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
+const { product, releaseId, storeName } = Astro.props;
+const available = !!product?.variants.some(({ available }) => available);
+const title = (product?.name ?? 'Producto no disponible') + ' | ' + (storeName ?? 'Catálogo de la tienda');
+const url = canonicalUrl(Astro.url.pathname);
+const images = available && product && import.meta.env.PUBLIC_SUPABASE_URL
+  ? product.images.map(({ detailPath }) => productImageUrl(detailPath)) : [];
+const description = product ? metaDescription(product.description) : 'Este producto no está disponible.';
+const structuredData = available && product && url && images.length ? {
+  '@context': 'https://schema.org', '@type': 'Product',
+  name: product.name, description: product.description, image: images, url,
+} : undefined;
+---
+<Public title={title} description={description} indexable={available} image={images[0]} structuredData={structuredData}>
+  <div class="container-content pt-2 pb-7 sm:py-12" id="product-page" data-slug={Astro.params.slug} data-release={releaseId}>
+    <a class="text-link inline-flex min-h-12 items-center text-sm" href="/" id="product-back">Volver al catálogo</a>
+    <section class="mt-6 rounded-xl border border-line p-5 sm:p-7" id="product-notice">
+      <div role="status">
+        <h1 class="text-2xl sm:text-3xl" id="product-status">{product ? 'Comprobando disponibilidad…' : 'Este producto no está disponible'}</h1>
+      </div>
+      <button class="button-secondary mt-4" id="product-retry" type="button" hidden>Reintentar</button>
+    </section>
+    <div class="mt-5 grid gap-5 sm:grid-cols-2" id="product-loading" aria-hidden="true" data-tombstone={!product ? 'true' : undefined} hidden={!product}>
+      <div class="aspect-[4/5] max-h-[42rem] rounded-xl bg-surface motion-safe:animate-pulse"></div>
+      <div class="space-y-4"><div class="h-8 max-w-80 rounded-lg bg-surface motion-safe:animate-pulse"></div><div class="h-16 rounded-lg bg-surface motion-safe:animate-pulse"></div></div>
+    </div>
+
+    <article id="product-detail" class="mt-2 grid min-w-0 items-start gap-5 sm:mt-5 sm:grid-cols-2 lg:gap-12" hidden>
+      <section aria-label="Galería de fotografías" class="min-w-0">
+        <button class="relative grid aspect-[4/5] max-h-[42rem] w-full cursor-zoom-in touch-pan-y touch-pinch-zoom place-items-center overflow-hidden rounded-xl border border-line bg-surface" id="gallery-open" type="button" aria-haspopup="dialog">
+          <img class="absolute inset-0 h-full w-full object-contain" alt="" />
+          <span class="px-3 text-sm text-muted" hidden>Imagen no disponible</span>
+          <span class="absolute bottom-3 right-3 rounded-md border border-line bg-white px-2.5 py-1 text-xs font-semibold">Ampliar foto</span>
+        </button>
+        <div class="mt-2 flex items-center justify-between gap-2 sm:hidden">
+          <button class="button-secondary text-sm" id="gallery-previous" type="button" hidden>Anterior</button>
+          <p class="text-sm text-muted" id="gallery-position" role="status"></p>
+          <button class="button-secondary text-sm" id="gallery-next" type="button" hidden>Siguiente</button>
+        </div>
+        <div class="mt-3 hidden flex-wrap gap-2 sm:flex" id="gallery-thumbs" aria-label="Elegir fotografía"></div>
+      </section>
+      <div class="min-w-0 pt-1 lg:pt-3">
+        <h1 id="product-name" class="wrap-anywhere"></h1>
+        <p class="mt-3 text-xl font-semibold" id="product-price"></p>
+        <ul class="mt-4 flex flex-wrap gap-2" id="product-categories" aria-label="Categorías"></ul>
+        <p class="mt-4 text-sm font-medium text-muted" id="product-gender"></p>
+        <p class="mt-2 whitespace-pre-wrap wrap-anywhere" id="product-description"></p>
+        <section class="mt-6 space-y-3 border-y border-line py-5" aria-label="Disponibilidad y opciones">
+          <div class="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2">
+            <label for="product-size" id="size-field" hidden>Talla
+              <select class="mt-1" id="product-size"></select>
+            </label>
+            <label for="product-color" id="color-field" hidden>Color
+              <select class="mt-1" id="product-color"></select>
+            </label>
+          </div>
+          <p class="text-sm font-medium" id="variant-status" role="status"></p>
+          <label for="product-quantity" class="block max-w-32">Cantidad
+            <input id="product-quantity" type="number" min="1" max="99" step="1" value="1" inputmode="numeric" />
+          </label>
+          <button class="button" id="product-add" type="button">Añadir al carrito</button>
+          <p id="product-cart-status" role="status" class="text-sm"></p>
+          <a class="text-link inline-flex min-h-11 items-center" href="/carrito/" id="product-cart-link" hidden>Ver carrito</a>
+          <p class="text-sm text-muted">La tienda confirmará la disponibilidad y la cantidad por WhatsApp.</p>
+        </section>
+        <p class="mt-4 text-sm text-muted" id="product-rating" aria-label="Valoraciones"></p>
+      </div>
+    </article>
+  </div>
+  <dialog id="gallery-dialog" class="m-auto w-[calc(100%-2rem)] max-w-4xl rounded-xl bg-white p-3 backdrop:bg-ink/70 sm:p-4" aria-label="Fotografía ampliada">
+    <button class="button-secondary mb-2 ml-auto flex" id="gallery-close" type="button" autofocus>Cerrar</button>
+    <div class="grid min-h-24 place-items-center rounded-lg bg-surface">
+      <img class="max-h-[75dvh] max-w-full object-contain" alt="" />
+      <p class="p-3 text-sm text-muted" hidden>Imagen no disponible</p>
+    </div>
+  </dialog>
+  <template id="gallery-thumbnail">
+    <button class="grid size-16 place-items-center overflow-hidden rounded-lg border border-line bg-surface aria-pressed:border-action aria-pressed:ring-1 aria-pressed:ring-action sm:size-20" type="button" aria-pressed="false">
+      <img class="h-full w-full object-contain" alt="" />
+      <span class="px-1 text-[10px] text-muted" hidden>Sin imagen</span>
+    </button>
+  </template>
+</Public>
+
+<script>
+  import '../../../lib/catalog/product-page';
+</script>

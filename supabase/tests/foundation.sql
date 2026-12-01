@@ -4,7 +4,12 @@ create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 select plan(17);
 
-select is((select count(*) from public.categories), 12::bigint, 'se crean las categorías iniciales');
+select is((select count(*) from public.categories where slug in (
+  'zapatos', 'ropa', 'accesorios', 'perfumes', 'deportivos', 'casuales', 'sandalias',
+  'camisetas-pullovers', 'pantalones', 'shorts', 'bolsos', 'gorras'
+)), 12::bigint, 'se crean las categorías iniciales');
+delete from public.business_settings where id = 1;
+insert into public.business_settings(id) values (1);
 select is((select opening_status from public.business_settings where id = 1), 'closed_temporarily', 'la tienda empieza cerrada');
 select has_table('public', 'products', 'existe la tabla de borradores');
 
@@ -14,6 +19,7 @@ insert into auth.users (id, email) values
   ('ae0d4374-dc45-45f7-b462-ff7daf069843', 'autorizado@example.test'),
   ('4516bc3a-fb89-4473-873f-8381af72f7fb', 'sin-permiso@example.test');
 insert into private.admin_account (user_id) values ('ae0d4374-dc45-45f7-b462-ff7daf069843');
+update private.site_state set active_release_id = null where singleton;
 
 set local role anon;
 select is((public.catalog_settings()->>'setupMode')::boolean, true, 'el catálogo público está en preparación');

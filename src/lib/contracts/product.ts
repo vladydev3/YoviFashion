@@ -6,7 +6,7 @@ export const genderLabels = {
   unisex: 'Unisex',
 } as const;
 
-const price = z.string().trim()
+export const priceInput = z.string().trim()
   .refine((value) => value === '' || /^\d{1,6}(?:[.,]\d{1,2})?$/.test(value), 'Usa un precio en USD con hasta dos decimales.')
   .transform((value) => {
     if (value === '') return null;
@@ -22,7 +22,7 @@ export const productDraftSchema = z.object({
   }, 'Escribe un nombre de 2 a 120 caracteres.'),
   description: z.string().refine((value) => Array.from(value).length <= 4000, 'Usa un máximo de 4.000 caracteres.'),
   gender: z.enum(['hombre', 'mujer', 'unisex']),
-  price,
+  price: priceInput,
   categoryIds: z.array(z.uuid()).max(10, 'Selecciona hasta 10 categorías.'),
 });
 

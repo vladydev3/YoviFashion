@@ -1,43 +1,52 @@
 ---
 import Admin from '../../layouts/Admin.astro';
+import Publication from '../../components/Publication.astro';
 ---
 <Admin title="Productos | Administración">
   <h1>Productos</h1>
   <p id="estado-productos" class="mt-5 text-muted empty:hidden" role="status">Comprobando el acceso…</p>
-  <div id="productos" class="mt-8" hidden>
-    <div class="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-6">
-      <form class="flex w-full flex-wrap items-end gap-2 sm:w-auto" method="get">
-        <div class="min-w-0 flex-1">
-          <label for="q">Buscar por nombre</label>
+  <div id="productos" class="mt-4 sm:mt-8" hidden>
+    <div class="flex flex-wrap items-end justify-between gap-4 pb-5">
+      <form class="grid w-full items-end gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] lg:w-auto lg:flex-1" method="get">
+        <div class="min-w-0">
+          <label class="block" for="q">Buscar por nombre</label>
           <input class="mt-1" id="q" name="q" type="search" maxlength="100" />
         </div>
-        <div class="min-w-32 grow">
-          <label for="estado">Estado</label>
+        <div class="min-w-0">
+          <label class="block" for="estado">Estado</label>
           <select class="mt-1" id="estado" name="estado">
             <option value="">Todos</option>
-            <option value="sin-retirar">Sin retirar</option>
-            <option value="retirado">Retirados</option>
+            <option value="borrador">Borrador nuevo</option>
+            <option value="disponible">Publicado disponible</option>
+            <option value="agotado">Publicado agotado</option>
+            <option value="retirado">Retirado</option>
+            <option value="por-publicar">Restablecido por publicar</option>
           </select>
         </div>
         <button class="button-secondary" type="submit">Buscar</button>
       </form>
-      <a class="button" href="/admin/productos/nuevo/">Nuevo producto</a>
+      <div class="flex flex-wrap items-center gap-2">
+        <a class="button" href="/admin/productos/nuevo/">Nuevo producto</a>
+        <button class="button-secondary" id="publicar-cambios" type="button" hidden disabled>Publicar cambios</button>
+      </div>
     </div>
-    <ul id="borradores" class="divide-y divide-line"></ul>
+    <ul id="borradores" class="grid gap-3"></ul>
     <nav id="paginacion" class="mt-6 flex flex-wrap items-center gap-3" aria-label="Paginación de productos" hidden>
       <a class="button-secondary" id="anterior" hidden>Anterior</a>
       <span class="text-sm text-muted" id="numero-pagina"></span>
       <a class="button-secondary" id="siguiente" hidden>Siguiente</a>
     </nav>
+    <Publication />
   </div>
   <template id="fila-producto">
-    <li class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-5">
+    <li class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-xl border border-line p-3 sm:p-4">
       <div class="flex min-w-0 items-center gap-3">
-        <img class="h-15 w-12 rounded-lg bg-surface object-contain" width="48" height="60" alt="" loading="lazy" hidden />
+        <img class="h-[70px] w-14 shrink-0 rounded-lg bg-surface object-contain" width="56" height="70" alt="" loading="lazy" hidden />
         <div class="min-w-0">
           <p class="font-semibold wrap-anywhere" data-name></p>
           <p class="mt-1 text-sm text-muted" data-summary></p>
           <p class="text-sm text-muted" data-available></p>
+          <p class="text-sm font-medium text-action empty:hidden" data-pending></p>
         </div>
       </div>
       <div class="flex flex-wrap gap-2">
@@ -51,6 +60,7 @@ import Admin from '../../layouts/Admin.astro';
 
 <script>
   import { requireAdmin } from '../../lib/admin/session';
+  import { setupPublication } from '../../lib/admin/publication';
   import { formatPrice } from '../../lib/contracts/product';
   import { z } from 'zod';
 
@@ -60,7 +70,12 @@ import Admin from '../../layouts/Admin.astro';
   const template = document.querySelector<HTMLTemplateElement>('#fila-producto')!;
   const params = new URLSearchParams(location.search);
   const search = (params.get('q') ?? '').trim().slice(0, 100);
-  const state = z.enum(['sin-retirar', 'retirado']).safeParse(params.get('estado')).data;
+  const labels = {
+    borrador: 'Borrador nuevo', disponible: 'Publicado disponible', agotado: 'Publicado agotado',
+    retirado: 'Retirado', 'por-publicar': 'Restablecido por publicar',
+  };
+  const states = z.enum(['borrador', 'disponible', 'agotado', 'retirado', 'por-publicar']);
+  const state = states.safeParse(params.get('estado')).data;
   const rawPage = params.get('pagina') ?? '';
   const page = /^[1-9]\d{0,5}$/.test(rawPage) ? Number(rawPage) : 1;
   const pageSize = 24;
@@ -68,7 +83,7 @@ import Admin from '../../layouts/Admin.astro';
     page: z.number().int().positive(),
     total: z.number().int().nonnegative(),
     items: z.array(z.object({
-      id: z.uuid(), name: z.string(), price_cents: z.number().nullable(), ever_published: z.boolean(),
+      id: z.uuid(), name: z.string(), price_cents: z.number().nullable(), state: states, pending: z.boolean(),
       is_hidden: z.boolean(), revision: z.number().int(), thumb_path: z.string().nullable(), available: z.number(),
     })),
   });
@@ -84,75 +99,78 @@ import Admin from '../../layouts/Admin.astro';
     const client = await requireAdmin(status);
     if (!client) return;
 
-    status.textContent = 'Cargando productos…';
     section.hidden = false;
     document.querySelector<HTMLInputElement>('#q')!.value = search;
     document.querySelector<HTMLSelectElement>('#estado')!.value = state ?? '';
-    const { data, error } = await client.rpc('admin_list_products', {
-      p_search: search, p_page: page, p_hidden: state ? state === 'retirado' : null,
-    })
-      .abortSignal(AbortSignal.timeout(10_000));
-    const result = resultSchema.safeParse(data);
-    if (error || !result.success) {
-      status.textContent = 'No pudimos cargar los borradores. Recarga la página para reintentar.';
-      return;
-    }
+    let request = 0;
+    const refreshPublication = setupPublication(client, () => { void refreshProducts(); });
+    async function refreshProducts(change?: { id: string; message: string }) {
+      const latest = ++request;
+      if (!change) status.textContent = 'Cargando productos…';
+      const { data, error } = await client!.rpc('admin_list_products', {
+        p_search: search, p_page: page, p_state: state ?? null,
+        p_hidden: params.get('estado') === 'sin-retirar' ? false : null,
+      }).abortSignal(AbortSignal.timeout(10_000));
+      if (latest !== request) return;
+      const result = resultSchema.safeParse(data);
+      if (error || !result.success) {
+        status.textContent = 'No pudimos cargar los borradores. Recarga la página para reintentar.';
+        return;
+      }
 
-    const pageCount = Math.max(1, Math.ceil(result.data.total / pageSize));
-    if (page !== result.data.page) {
-      location.replace(pageUrl(result.data.page));
-      return;
-    }
+      const pageCount = Math.max(1, Math.ceil(result.data.total / pageSize));
+      if (page !== result.data.page) {
+        location.replace(pageUrl(result.data.page));
+        return;
+      }
 
-    status.textContent = result.data.items.length ? '' : search || state ? 'No encontramos productos con esa búsqueda.' : 'Todavía no hay borradores.';
-    for (const product of result.data.items) {
-      const item = template.content.cloneNode(true) as DocumentFragment;
-      item.querySelector<HTMLElement>('[data-name]')!.textContent = product.name;
-      const summary = item.querySelector<HTMLElement>('[data-summary]')!;
-      const button = item.querySelector<HTMLButtonElement>('button')!;
-      const rowStatus = item.querySelector<HTMLElement>('[role=status]')!;
-      const updatePresentation = () => {
-        const label = product.is_hidden ? 'Retirado' : product.ever_published ? 'Publicado' : 'Borrador nuevo';
-        summary.textContent = label + ' · ' + (product.price_cents === null ? 'Precio pendiente' : formatPrice(product.price_cents));
+      status.textContent = change?.message ?? (result.data.items.length ? '' : search || state
+        ? 'No encontramos productos con esa búsqueda.' : 'Todavía no hay borradores.');
+      const rows = document.createDocumentFragment();
+      let changedButton: HTMLButtonElement | undefined;
+      for (const product of result.data.items) {
+        const item = template.content.cloneNode(true) as DocumentFragment;
+        item.querySelector<HTMLElement>('[data-name]')!.textContent = product.name;
+        const summary = item.querySelector<HTMLElement>('[data-summary]')!;
+        const button = item.querySelector<HTMLButtonElement>('button')!;
+        const rowStatus = item.querySelector<HTMLElement>('[role=status]')!;
+        summary.textContent = labels[product.state] + ' · ' + (product.price_cents === null ? 'Precio pendiente' : formatPrice(product.price_cents));
         button.textContent = product.is_hidden ? 'Restablecer' : 'Retirar';
         button.setAttribute('aria-label', button.textContent + ' ' + product.name);
-      };
-      updatePresentation();
-      item.querySelector<HTMLElement>('[data-available]')!.textContent =
-        product.available + (product.available === 1 ? ' variante disponible' : ' variantes disponibles');
-      if (product.thumb_path) {
-        const image = item.querySelector<HTMLImageElement>('img')!;
-        image.src = client.storage.from('product-images').getPublicUrl(product.thumb_path).data.publicUrl;
-        image.hidden = false;
-      }
-      button.addEventListener('click', async () => {
-        button.disabled = true;
-        const response = await client.rpc('admin_set_product_hidden', {
-          p_product_id: product.id, p_hidden: !product.is_hidden, p_expected_revision: product.revision,
+        item.querySelector<HTMLElement>('[data-pending]')!.textContent = product.pending ? 'Cambios pendientes' : '';
+        if (product.id === change?.id) changedButton = button;
+        item.querySelector<HTMLElement>('[data-available]')!.textContent =
+          product.available + (product.available === 1 ? ' variante disponible' : ' variantes disponibles');
+        if (product.thumb_path) {
+          const image = item.querySelector<HTMLImageElement>('img')!;
+          image.src = client!.storage.from('product-images').getPublicUrl(product.thumb_path).data.publicUrl;
+          image.hidden = false;
+        }
+        button.addEventListener('click', async () => {
+          button.disabled = true;
+          const response = await client!.rpc('admin_set_product_hidden', {
+            p_product_id: product.id, p_hidden: !product.is_hidden, p_expected_revision: product.revision,
+          });
+          button.disabled = false;
+          if (response.error || typeof response.data !== 'number') {
+            rowStatus.textContent = response.error?.message === 'EDIT_CONFLICT'
+              ? 'Este registro cambió en otra sesión. Recarga para ver la versión actual.'
+              : 'No pudimos cambiar el estado del producto.';
+            return;
+          }
+          void refreshPublication?.();
+          await refreshProducts({ id: product.id, message: product.is_hidden ? 'Producto restablecido.' : 'Producto retirado.' });
         });
-        button.disabled = false;
-        if (response.error || typeof response.data !== 'number') {
-          rowStatus.textContent = response.error?.message === 'EDIT_CONFLICT'
-            ? 'Este registro cambió en otra sesión. Recarga para ver la versión actual.'
-            : 'No pudimos cambiar el estado del producto.';
-          return;
-        }
-        if (state) {
-          location.reload();
-          return;
-        }
-        product.is_hidden = !product.is_hidden;
-        product.revision = response.data;
-        updatePresentation();
-        rowStatus.textContent = product.is_hidden ? 'Producto retirado.' : 'Producto restablecido.';
-      });
-      const link = item.querySelector<HTMLAnchorElement>('a')!;
-      link.href = '/admin/productos/editar/?' + new URLSearchParams({ id: product.id });
-      link.setAttribute('aria-label', 'Editar ' + product.name);
-      list.append(item);
-    }
+        const link = item.querySelector<HTMLAnchorElement>('a')!;
+        link.href = '/admin/productos/editar/?' + new URLSearchParams({ id: product.id });
+        link.setAttribute('aria-label', 'Editar ' + product.name);
+        rows.append(item);
+      }
+      list.replaceChildren(rows);
+      changedButton?.focus();
 
-    if (pageCount > 1) {
+      document.querySelector<HTMLElement>('#paginacion')!.hidden = pageCount <= 1;
+      if (pageCount <= 1) return;
       const previous = document.querySelector<HTMLAnchorElement>('#anterior')!;
       const next = document.querySelector<HTMLAnchorElement>('#siguiente')!;
       previous.hidden = page === 1;
@@ -160,8 +178,8 @@ import Admin from '../../layouts/Admin.astro';
       next.hidden = page === pageCount;
       next.href = pageUrl(page + 1);
       document.querySelector<HTMLElement>('#numero-pagina')!.textContent = 'Página ' + page + ' de ' + pageCount;
-      document.querySelector<HTMLElement>('#paginacion')!.hidden = false;
     }
+    await refreshProducts();
   }
 
   void loadProducts();

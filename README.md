@@ -4,13 +4,15 @@ Catálogo de una tienda física en Regla, La Habana. El sitio usa Astro 7 en sal
 
 ## Alcance de esta entrega
 
-- Inicio en preparación, información de la tienda, carrito vacío, privacidad y página 404. El inicio distingue una instalación sin publicación de un error de Supabase.
+- Catálogo público con búsqueda, filtros, ordenación y páginas de 24 productos. La URL conserva la consulta al abrir una ficha o navegar con atrás y adelante.
+- Fichas con galería, selección de variantes, disponibilidad vigente y avisos para agotados y retirados. Los metadatos y el sitemap se generan a partir de la publicación.
 - Migración inicial con categorías, datos del negocio, borradores y autorización para una sola cuenta administrativa.
 - Inicio de sesión por alias, contraseña y Turnstile. El panel permite buscar productos, filtrar retirados, crear y editar borradores y eliminar un borrador sin publicar previa confirmación.
 - Variantes con talla y color, orden editable y disponibilidad inmediata. Los cambios de atributos conservan las identidades históricas. Retirar o restablecer un producto se guarda por separado del borrador.
 - Fotografías desde el editor de un borrador guardado. El navegador genera el detalle y la miniatura WebP, los sube a Supabase Storage y guarda las referencias juntas con el borrador. La primera fotografía es la portada.
 - Administración de categorías de dos niveles y borrador de los datos del negocio, contactos, mapas y horario. Las revisiones protegen las ediciones hechas desde otra sesión.
-- Quedan pendientes el snapshot local y el flujo de publicación, la limpieza de objetos que dejaron de estar referenciados, el catálogo con productos, el carrito operativo, WhatsApp y las valoraciones.
+- Publicación local desde el panel, con validación de borradores, snapshot congelado, compilación de fichas y limpieza de fotografías sin referencias.
+- Quedan pendientes el despliegue en Cloudflare Pages, el carrito operativo, los pedidos por WhatsApp y el envío y moderación de valoraciones.
 
 ## Vista previa
 
@@ -23,7 +25,7 @@ npm run dev
 
 Abre `http://localhost:4321`. Con las variables de Supabase vacías se muestran las páginas públicas iniciales. El acceso administrativo queda pendiente de configuración.
 
-Para comprobar la salida estática local, ejecuta `npm run build:local` y `npm run preview`. `npm run build` queda bloqueado hasta implementar la descarga y validación del snapshot autorizado de publicación.
+Para previsualizar una publicación, sigue el flujo de publicación local. `npm run build:local` genera una compilación de preparación. `npm run build` queda bloqueado hasta implementar la obtención del snapshot autorizado para Cloudflare Pages.
 
 ## Supabase y acceso administrativo local
 
@@ -48,6 +50,19 @@ Para comprobar la salida estática local, ejecuta `npm run build:local` y `npm r
 4. En terminales separadas, ejecuta `npx supabase functions serve admin-login --env-file .env.functions` y `npm run dev`. Abre `http://localhost:4321/admin/login/` e inicia sesión con el alias `admin`.
 
 Si ya tenías una base de desarrollo, ejecuta `npx supabase migration up --local` para aplicar las migraciones nuevas conservando tus datos. `npx supabase db reset` recrea exclusivamente la base local y borra su contenido, incluida la cuenta administrativa.
+
+## Publicación local
+
+1. Guarda al menos un producto con descripción, precio, categoría activa, fotografía y variante. Marca la variante como disponible para que el producto aparezca en el catálogo.
+2. En **Productos**, pulsa **Publicar cambios**. Revisa los productos incluidos y los borradores incompletos excluidos. Una edición inválida de un producto ya publicado bloquea la publicación y muestra qué corregir. Los productos agotados completos se incluyen.
+3. Pulsa **Congelar versión**. Con Supabase local en marcha y los archivos `.env` y `.env.admin` apuntando a esa instancia, ejecuta `npm run snapshot:local` desde la raíz. El comando comprueba el hash del snapshot, ejecuta Astro, verifica las fichas y `publication.json`, instala la compilación en `dist/` y activa esa versión. El panel muestra el avance y la fecha de activación. Los cambios guardados después de congelar quedan pendientes para la siguiente publicación.
+4. Ejecuta `npm run preview` y abre la URL que indica Astro. `npm run dev` sirve el panel de trabajo. Si cambió el código o volviste a generar `dist/` con `npm run build:local`, ejecuta `npm run snapshot:local` para recompilar las fichas de la versión activa.
+
+Configura `PUBLIC_SITE_URL` en `.env` con el origen HTTPS real para generar las URL canónicas, las vistas previas sociales de las fichas disponibles y `sitemap.xml`. Los agotados y retirados al compilar se conservan fuera del sitemap y llevan `noindex`. El catálogo y las fichas comprueban la disponibilidad en Supabase al abrir, al recuperar el foco y cada minuto mientras la vista está visible.
+
+La limpieza se ejecuta al final del comando. Para procesar la cola por separado, usa `npm run snapshot:local -- --cleanup-only`. Puedes comprobarla quitando una foto de un borrador que ya esté publicado. Seguirá en Storage mientras la usen la versión activa o la congelada. Publica el reemplazo y comprueba que se eliminaron las dos versiones WebP de la foto anterior.
+
+Si la generación falla, el panel muestra el fallo y permite congelar un nuevo intento. Si se interrumpe la confirmación de la activación, vuelve a ejecutar el comando desde la misma carpeta. Si tuviste que cerrar el proceso por la fuerza y quedó `output/.snapshot-local.lock`, elimina esa carpeta vacía cuando hayas confirmado que el proceso terminó. Conserva `output/.snapshot-local-runner` para retomar el intento.
 
 ## Pruebas desde un móvil en la misma red
 
@@ -92,9 +107,12 @@ npm run build:local
 2. En el editor guardado, elige **Talla y color**, crea dos combinaciones y guarda. Marca una como disponible y cambia el modo. Comprueba que la combinación anterior aparece «Fuera del borrador» y conserva su disponibilidad. Vuelve al modo anterior y restaura esa combinación.
 3. Añade dos fotos JPEG, PNG o WebP, guárdalas y cambia su orden con **Mover antes**. Comprueba que la nueva portada aparece en la lista y que una cuarta foto se rechaza. Las referencias se guardan al pulsar **Guardar borrador**.
 4. En **Categorías**, crea una subcategoría bajo una categoría principal. Retira la subcategoría y comprueba que deja de aparecer entre las opciones del editor. Si es la única categoría activa de un producto completo y sin retirar, reasigna el producto antes de retirarla.
-5. En **Negocio**, elige **Horario semanal** y prueba un intervalo válido y otro cuyo cierre sea anterior a la apertura. Guarda y vuelve a abrir el formulario. El sitio público continúa en preparación hasta que exista una publicación activa.
+5. En **Negocio**, elige **Horario semanal** y prueba un intervalo válido y otro cuyo cierre sea anterior a la apertura. Guarda y vuelve a abrir el formulario. Publica y comprueba el horario en **La tienda** en la vista previa.
 6. Abre el mismo borrador en dos sesiones. Guarda en la primera y luego intenta guardar en la segunda. El panel conserva los cambios locales de la segunda y muestra el conflicto.
+7. En la vista previa publicada, busca un término con y sin tilde. Combina categoría, talla, género y precio, cambia el orden y comparte la URL. Con más de 24 resultados, pasa a la segunda página, aplica un filtro y usa **Atrás** para volver.
+8. Abre una ficha desde los resultados, cambia la foto, amplíala y cierra el diálogo con Escape. Prueba una combinación agotada y vuelve al catálogo para comprobar que conserva los filtros. En administración, agota la última variante disponible o retira el producto y vuelve a la ficha. Debe mostrar «Este producto no está disponible» y desaparecer del listado en la siguiente consulta.
+9. Si configuraste el origen canónico, abre `/sitemap.xml` y revisa el código fuente de una ficha disponible y otra agotada. Comprueba los metadatos, la portada social y la ausencia de la ficha agotada en el sitemap. Para comprobar los cambios de indexación tras reponer, vuelve a publicar.
 
 ## Configuración externa pendiente
 
-El responsable técnico creará el repositorio privado, Supabase Free, Cloudflare Pages Free y los widgets Turnstile de producción. Las funciones administrativas de esta entrega se pueden probar con la instancia local y las claves de prueba de Turnstile. Las fotografías desvinculadas y las cargas que no pudieron confirmarse quedan registradas para limpieza posterior.
+El responsable técnico creará el repositorio privado, Supabase Free, Cloudflare Pages Free y los widgets Turnstile de producción. Las funciones administrativas de esta entrega se pueden probar con la instancia local y las claves de prueba de Turnstile.

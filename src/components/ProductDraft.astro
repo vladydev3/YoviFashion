@@ -7,11 +7,12 @@ interface Props {
 }
 const { edit = false } = Astro.props;
 ---
-<div class="max-w-3xl">
+<div class="product-editor max-w-3xl">
   <a class="nav-link -ml-2" href="/admin/">Volver a productos</a>
   <h1 class="mt-2">{edit ? 'Editar borrador' : 'Nuevo producto'}</h1>
   <p id="estado-editor" class="mt-5 text-muted empty:hidden" role="status">Comprobando el acceso…</p>
-  <form id="producto" class="mt-8 grid gap-5 rounded-xl border border-line p-5 sm:p-8" data-edit={String(edit)} novalidate hidden>
+  <form id="producto" class="mt-4 grid min-w-0 gap-5 rounded-xl border border-line p-4 sm:mt-8 sm:p-8" data-edit={String(edit)} novalidate hidden>
+    <h2>Datos</h2>
     <p class="text-sm text-muted">Puedes guardar el borrador con solo el nombre.</p>
     <div>
       <label for="nombre">Nombre</label>
@@ -41,6 +42,28 @@ const { edit = false } = Astro.props;
       <div class="mt-2 grid gap-2 sm:grid-cols-2" id="opciones-categorias"></div>
       <p id="error-categoryIds" class="mt-1 text-sm text-danger empty:hidden"></p>
     </fieldset>
+    <fieldset class="grid gap-3 border-t border-line pt-4" id="fotografias" hidden={!edit}>
+      <legend class="text-lg font-semibold">Fotografías</legend>
+      <label for="seleccionar-fotos">Agregar fotos</label>
+      <input class="min-w-0" id="seleccionar-fotos" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple aria-describedby="limite-fotos estado-fotos" />
+      <p class="text-sm text-muted" id="limite-fotos">Hasta 3 fotos JPEG, PNG o WebP de 12 MiB cada una. La primera será la portada.</p>
+      <p class="text-sm text-muted empty:hidden" id="estado-fotos" data-photo-status role="status"></p>
+      <ol class="grid gap-3"></ol>
+      <template>
+        <li class="flex flex-wrap items-center gap-3 rounded-xl border border-line p-3">
+          <img class="h-20 w-16 rounded-lg bg-surface object-contain" width="64" height="80" />
+          <div class="min-w-0 flex-1">
+            <p class="mb-2 text-sm font-semibold" data-photo-label></p>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" class="button-secondary text-sm" data-before>Mover antes</button>
+              <button type="button" class="button-secondary text-sm" data-after>Mover después</button>
+              <button type="button" class="button-secondary text-sm" data-delete>Quitar foto</button>
+            </div>
+          </div>
+        </li>
+      </template>
+    </fieldset>
+    {!edit && <p id="ayuda-fotos" class="text-sm text-muted">Guarda el borrador para añadir fotografías.</p>}
     <fieldset class="grid gap-3 border-t border-line pt-4" id="variantes">
       <legend class="text-lg font-semibold">Variantes</legend>
       <div>
@@ -70,32 +93,12 @@ const { edit = false } = Astro.props;
         </li>
       </template>
     </fieldset>
-    <fieldset class="grid gap-3 border-t border-line pt-4" id="fotografias" hidden={!edit}>
-      <legend class="text-lg font-semibold">Fotografías</legend>
-      <label for="seleccionar-fotos">Agregar fotos</label>
-      <input class="min-w-0" id="seleccionar-fotos" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple aria-describedby="limite-fotos estado-fotos" />
-      <p class="text-sm text-muted" id="limite-fotos">Hasta 3 fotos JPEG, PNG o WebP de 12 MiB cada una. La primera será la portada.</p>
-      <p class="text-sm text-muted empty:hidden" id="estado-fotos" data-photo-status role="status"></p>
-      <ol class="grid gap-3"></ol>
-      <template>
-        <li class="flex flex-wrap items-center gap-3 rounded-xl border border-line p-3">
-          <img class="h-20 w-16 rounded-lg bg-surface object-contain" width="64" height="80" />
-          <div class="min-w-0 flex-1">
-            <p class="mb-2 text-sm font-semibold" data-photo-label></p>
-            <div class="flex flex-wrap gap-2">
-              <button type="button" class="button-secondary text-sm" data-before>Mover antes</button>
-              <button type="button" class="button-secondary text-sm" data-after>Mover después</button>
-              <button type="button" class="button-secondary text-sm" data-delete>Quitar foto</button>
-            </div>
-          </div>
-        </li>
-      </template>
-    </fieldset>
-    {!edit && <p id="ayuda-fotos" class="text-sm text-muted">Guarda el borrador para añadir fotografías.</p>}
-    <p id="estado-guardado" class="text-muted empty:hidden" role="status"></p>
-    <div class="flex flex-wrap gap-2">
-      <button class="button" type="submit">Guardar borrador</button>
-      <a class="button-secondary" href="/admin/">Volver</a>
+    <div class="fixed inset-x-0 bottom-0 z-20 grid gap-2 border-t border-line bg-white px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:static sm:border-0 sm:p-0">
+      <p id="estado-guardado" class="max-h-[25dvh] overflow-y-auto text-sm text-muted empty:hidden" role="status"></p>
+      <div class="flex flex-wrap items-center gap-2">
+        <button class="button grow sm:grow-0" type="submit">Guardar borrador</button>
+        <a class="button-secondary" href="/admin/">Volver</a>
+      </div>
     </div>
   </form>
   <section id="disponibilidad" class="mt-8 rounded-xl border border-line p-5 sm:p-8" hidden>
@@ -115,6 +118,18 @@ const { edit = false } = Astro.props;
     <p class="text-sm text-muted empty:hidden" role="status"></p>
   </section>
 </div>
+
+<style>
+  @media (width < 40rem) {
+    .product-editor:has(#producto:not([hidden])) {
+      padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
+    }
+
+    :global(html:has(#producto:not([hidden]))) {
+      scroll-padding-bottom: calc(7rem + env(safe-area-inset-bottom));
+    }
+  }
+</style>
 
 <script>
   import { z } from 'zod';
@@ -168,12 +183,8 @@ const { edit = false } = Astro.props;
     if (!client) return;
     const bucket = client.storage.from('product-images');
     const imageUrl = (id: string) => bucket.getPublicUrl(productId + '/' + id + '/thumb.webp').data.publicUrl;
-    async function handleUnusedUploads(paths: string[], transactionFailed: boolean) {
+    async function handleUnusedUploads(paths: string[]) {
       if (!paths.length) return '';
-      if (transactionFailed) {
-        const { error } = await bucket.remove(paths);
-        if (!error) return '';
-      }
       const { error } = await client!.rpc('admin_queue_image_cleanup', { p_product_id: productId, p_paths: paths });
       return error ? ' No pudimos registrar las fotos temporales para limpieza.' : '';
     }
@@ -291,7 +302,11 @@ const { edit = false } = Astro.props;
           deleteButton.disabled = true;
           const result = await client.rpc('admin_delete_draft', { p_product_id: productId, p_expected_revision: revision });
           if (result.error) {
-            deleteStatus.textContent = result.error.message === 'EDIT_CONFLICT' ? conflict : 'No pudimos eliminar el borrador.';
+            deleteStatus.textContent = result.error.message === 'EDIT_CONFLICT' ? conflict
+              : result.error.message === 'PRODUCT_IN_PENDING_PUBLICATION'
+                ? 'Este producto está incluido en la versión congelada. Espera a que termine la publicación.'
+                : result.error.message === 'PUBLISHED_PRODUCT' ? 'El producto ya se publicó. Puedes retirarlo desde el panel.'
+                  : 'No pudimos eliminar el borrador.';
             deleteButton.disabled = false;
             return;
           }
@@ -360,7 +375,7 @@ const { edit = false } = Astro.props;
           if (error) throw new Error('No pudimos subir la fotografía. Vuelve a guardar para reintentar.');
         }) : null;
       } catch (error) {
-        const cleanup = await handleUnusedUploads(uploaded, true);
+        const cleanup = await handleUnusedUploads(uploaded);
         photoFields.querySelector<HTMLElement>('[data-photo-status]')!.textContent = '';
         saveStatus.textContent = (error instanceof Error ? error.message : 'No pudimos preparar las fotografías.') + cleanup;
         submit.disabled = variantFields.disabled = photoFields.disabled = false;
@@ -380,8 +395,7 @@ const { edit = false } = Astro.props;
       }).single();
       const saved = savedDraftSchema.safeParse(data);
       if (error || !saved.success) {
-        // Only discard uploads once Postgres has confirmed that the draft transaction failed.
-        const cleanup = await handleUnusedUploads(uploaded, !!error && ['PT409', '22023', '23514', '22P02'].includes(error.code));
+        const cleanup = await handleUnusedUploads(uploaded);
         const errors: Record<string, string> = {
           EDIT_CONFLICT: conflict,
           INVALID_VARIANTS: 'Revisa las tallas, los colores y las combinaciones repetidas.',
