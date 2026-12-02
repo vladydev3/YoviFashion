@@ -99,7 +99,7 @@ async function refresh() {
     const unavailable = result.items.some((line) => !line.available);
     if (longPreview && (changed || unavailable || !result.whatsappNumber || field.value !== validatedMessage(result))) hidePreview();
     status.textContent = changed ? 'Los precios han cambiado. Revisa y acepta los precios actualizados.'
-      : unavailable ? 'Hay productos que ya no están disponibles.' : 'Disponibilidad comprobada. No se reservan productos.';
+      : unavailable ? 'Hay productos que ya no están disponibles.' : 'Disponibilidad comprobada.';
   } catch {
     if (request !== sequence) return;
     hidePreview();

@@ -26,10 +26,10 @@ export const businessDraftSchema = z.object({
 });
 
 export const businessTextFields = [
-  { key: 'name', label: 'Nombre comercial', kind: 'text' }, { key: 'description', label: 'Descripción', kind: 'textarea' },
+  { key: 'name', label: 'Nombre', kind: 'text' }, { key: 'description', label: 'Descripción', kind: 'textarea' },
   { key: 'address', label: 'Dirección exacta', kind: 'text' }, { key: 'whatsapp_number', label: 'WhatsApp', kind: 'tel' },
   { key: 'email', label: 'Correo de contacto', kind: 'email' },
   { key: 'instagram_url', label: 'Instagram', kind: 'url' }, { key: 'facebook_url', label: 'Facebook', kind: 'url' },
-  { key: 'map_embed_url', label: 'URL del mapa incrustado', kind: 'url' },
+  { key: 'map_embed_url', label: 'URL del mapa', kind: 'url' },
   { key: 'map_directions_url', label: 'Enlace de ubicación', kind: 'url' },
 ] as const;
