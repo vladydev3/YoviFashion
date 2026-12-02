@@ -5,6 +5,7 @@ import { resolve, join } from 'node:path';
 import { setTimeout } from 'node:timers/promises';
 import { createClient } from '@supabase/supabase-js';
 import { snapshotEnvelopeSchema, snapshotSchema } from '../src/lib/contracts/snapshot.ts';
+import { snapshotOrigin, sameSnapshotOrigin } from './snapshot-origin.mjs';
 
 const output = resolve('output');
 const dist = resolve('dist');
@@ -12,15 +13,6 @@ const lock = join(output, '.snapshot-local.lock');
 const runnerFile = join(output, '.snapshot-local-runner');
 const staging = resolve('node_modules', '.cache', 'catalogo-publication');
 const astro = resolve('node_modules/astro/bin/astro.mjs');
-
-function localOrigin(value) {
-  const url = URL.parse(value ?? '');
-  if (!url || url.protocol !== 'http:' || !['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
-    || url.username || url.password || url.pathname !== '/' || url.search || url.hash) {
-    throw new Error('Configura una URL HTTP de Supabase local en .env y .env.admin.');
-  }
-  return url;
-}
 
 async function verifyOutput(path, envelope, snapshot) {
   const manifest = JSON.parse(await readFile(join(path, 'publication.json'), 'utf8'));
@@ -45,7 +37,7 @@ async function moveDirectory(from, to) {
   }
 }
 
-async function publish(client, cleanupOnly) {
+async function publish(client, cleanupOnly, command) {
   const rpc = async (name, args) => {
     const { data, error } = await client.rpc(name, args);
     if (error) throw new Error(name + ': ' + (error.code || 'CONNECTION_ERROR'));
@@ -117,7 +109,7 @@ async function publish(client, cleanupOnly) {
           const settings = await rpc('catalog_settings').catch(() => null);
           if (settings?.releaseId !== candidate.releaseId) {
             keepStage = movedPrevious;
-            throw new Error('No se pudo confirmar la activación. Ejecuta npm run snapshot:local para continuar. ' + error.message);
+            throw new Error('No se pudo confirmar la activación. Ejecuta ' + command + ' para continuar. ' + error.message);
           }
         }
         console.log('Publicación local activa: ' + candidate.releaseId);
@@ -136,7 +128,7 @@ async function publish(client, cleanupOnly) {
     if (!paths.length) break;
     const { error } = await client.storage.from('product-images').remove(paths);
     if (error || await rpc('local_finish_image_cleanup', { p_paths: paths })) {
-      throw new Error('No se confirmó la limpieza de fotos. Reintenta con npm run snapshot:local -- --cleanup-only.');
+      throw new Error('No se confirmó la limpieza de fotos. Reintenta con ' + command + ' -- --cleanup-only.');
     }
     processed += paths.length;
   }
@@ -144,16 +136,19 @@ async function publish(client, cleanupOnly) {
 }
 
 try {
-  const [argument, ...extra] = process.argv.slice(2);
+  const args = process.argv.slice(2);
+  const remote = args.includes('--remote');
+  const [argument, ...extra] = args.filter((arg) => arg !== '--remote');
+  if (args.filter((arg) => arg === '--remote').length > 1) throw new Error('Opción desconocida.');
   if (extra.length || (argument && argument !== '--cleanup-only')) throw new Error('Opción desconocida.');
   if (process.env.CF_PAGES) throw new Error('Este comando solo se ejecuta en local.');
-  const url = localOrigin(process.env.SUPABASE_URL);
+  const url = snapshotOrigin(process.env.SUPABASE_URL, remote);
   const key = process.env.APP_SUPABASE_SECRET_KEY;
   if (!key) throw new Error('Configura APP_SUPABASE_SECRET_KEY en .env.admin.');
   if (argument !== '--cleanup-only') {
-    const publicUrl = localOrigin(process.env.PUBLIC_SUPABASE_URL);
-    if (url.port !== publicUrl.port || !process.env.PUBLIC_SUPABASE_PUBLISHABLE_KEY) {
-      throw new Error('Configura .env para usar la misma instancia local de Supabase.');
+    const publicUrl = snapshotOrigin(process.env.PUBLIC_SUPABASE_URL, remote);
+    if (!sameSnapshotOrigin(url, publicUrl, remote) || !process.env.PUBLIC_SUPABASE_PUBLISHABLE_KEY) {
+      throw new Error('Configura .env y .env.admin para usar la misma instancia de Supabase.');
     }
   }
   const client = createClient(url.origin, key, {
@@ -166,7 +161,7 @@ try {
     throw error;
   });
   try {
-    await publish(client, argument === '--cleanup-only');
+    await publish(client, argument === '--cleanup-only', remote ? 'npm run snapshot:remote' : 'npm run snapshot:local');
   } finally {
     await rmdir(lock);
   }

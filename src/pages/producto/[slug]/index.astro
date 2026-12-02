@@ -2,15 +2,16 @@
 import type { GetStaticPaths, InferGetStaticPropsType } from 'astro';
 import Public from '../../../layouts/Public.astro';
 import { localSnapshot } from '../../../lib/catalog/local-snapshot.mjs';
+import { devPublication } from '../../../lib/catalog/dev-publication';
 import { canonicalUrl, metaDescription } from '../../../lib/catalog/metadata';
 import { productImageUrl } from '../../../lib/catalog/image-url';
 
-export const getStaticPaths = (() => {
-  const snapshot = localSnapshot()?.snapshot;
+export const getStaticPaths = (async () => {
+  const snapshot = localSnapshot()?.snapshot ?? (import.meta.env.DEV ? await devPublication() : null);
   if (!snapshot) return [];
   return [
     ...snapshot.products.map((product) => ({ slug: product.slug, product })),
-    ...snapshot.tombstones.map(({ slug }) => ({ slug, product: null })),
+    ...('tombstones' in snapshot ? snapshot.tombstones.map(({ slug }) => ({ slug, product: null })) : []),
   ].map(({ slug, product }) => ({
     params: { slug },
     props: { product, releaseId: snapshot.releaseId, storeName: snapshot.settings.name },

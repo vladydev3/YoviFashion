@@ -80,6 +80,7 @@ export function photoEditor(fieldset: HTMLFieldSetElement, markDirty: () => void
       render();
     },
     get checking() { return checking; },
+    get changed() { return changed; },
     async upload(productId: string, paths: string[], send: (path: string, blob: Blob) => Promise<void>) {
       if (!changed) return null;
       const images: ImageDraft[] = [];

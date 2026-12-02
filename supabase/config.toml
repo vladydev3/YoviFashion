@@ -28,3 +28,19 @@ secret = "env(LOCAL_TURNSTILE_AUTH_SECRET)"
 [functions.admin-login]
 verify_jwt = false
 import_map = "./functions/admin-login/deno.json"
+
+[functions.publish-catalog]
+verify_jwt = true
+import_map = "./functions/publish-catalog/deno.json"
+
+[functions.publication-status]
+verify_jwt = false
+import_map = "./functions/publication-status/deno.json"
+
+[functions.build-snapshot]
+verify_jwt = false
+import_map = "./functions/build-snapshot/deno.json"
+
+[functions.reconcile-publication]
+verify_jwt = false
+import_map = "./functions/reconcile-publication/deno.json"

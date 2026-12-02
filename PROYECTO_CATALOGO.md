@@ -46,8 +46,8 @@
 | Información pública del negocio | Parcial | El panel guarda los datos como borrador. La vista publicada muestra nombre, descripción, dirección, enlace de ubicación, horario semanal y contactos. Faltan el mapa bajo demanda, el estado abierto/cerrado calculado con hora de servidor en `America/Havana`, los contactos en el pie y el refresco de configuración pública al recuperar el foco. |
 | Carrito y WhatsApp | Implementado | Persistencia local, contador, edición de cantidades, validación de disponibilidad y precios, aceptación de cambios, mensaje y alternativas de copia y apertura. La migración y las pruebas SQL se ejecutaron en Supabase local; queda comprobar el recorrido completo y WhatsApp en dispositivos reales. |
 | Valoraciones | Parcial | La base de datos guarda la estructura de puntuaciones y agrega las aprobadas. Catálogo y fichas muestran el resultado y permiten ordenar por valoración. Faltan el envío de estrellas, Turnstile para valoraciones, los límites y la cola de moderación. |
-| SEO y privacidad | Parcial | El build local genera metadatos y, con origen canónico, sitemap y etiquetas sociales. Falta condicionar la indexación y la inclusión de fichas en el sitemap a que estén configurados el nombre comercial y WhatsApp. Falta completar el aviso de privacidad para carrito, votos, mapa y WhatsApp. |
-| Cloudflare Pages y producción | Pendiente | Faltan el build autorizado, bootstrap, despliegue, seguimiento y reconciliación, encabezados de seguridad y configuración de servicios de producción. `npm run build` sigue bloqueado por el requisito de snapshot autorizado. |
+| SEO | Parcial | El build local genera metadatos y, con origen canónico, sitemap y etiquetas sociales. Falta condicionar la indexación y la inclusión de fichas en el sitemap a que estén configurados el nombre comercial y WhatsApp. |
+| Cloudflare Pages y producción | Parcial | El botón puede iniciar el despliegue controlado; están añadidos el build desde snapshot autorizado, la asociación con Pages, la activación verificada y el seguimiento con Cron. Faltan configurar los proveedores reales y comprobar el flujo publicado de extremo a extremo. |
 | Pruebas y puesta en marcha | Parcial | Hay pruebas unitarias y SQL. Faltan el comando `npm run test:e2e`, la comprobación de los tamaños y navegadores acordados, pruebas en dispositivo real y las comprobaciones de despliegue y rendimiento. |
 | Datos del negocio | Pendiente | Completar los valores reales desde el panel cuando estén disponibles. La preparación local puede usar los textos previstos para campos vacíos. Los fixtures se reservan para pruebas. |
 
@@ -157,7 +157,6 @@ Las dos personas administradoras usan la misma identidad y pueden mantener sesio
 | `/producto/<slug>/` | Ficha de producto, variantes, galería y puntuaciones. | Público; depende de visibilidad y configuración. |
 | `/carrito/` | Líneas, cantidades, subtotales, total y acceso a WhatsApp. | Público; `noindex,follow`. |
 | `/tienda/` | Descripción, ubicación, horario, contactos y condiciones del canal. | Público; indexable cuando corresponda. |
-| `/privacidad/` | Explicación breve de almacenamiento local, puntuaciones y servicios externos. | Público; `noindex,follow`; sin formulario. |
 | `/admin/login/` | Usuario, contraseña e inicio de sesión. | Público únicamente como formulario; `noindex,nofollow`. |
 | `/admin/` | Productos y estado de publicación. | Datos protegidos; `noindex,nofollow`. |
 | `/admin/productos/nuevo/` | Alta de producto. | Administrador. |
@@ -169,7 +168,7 @@ Las dos personas administradoras usan la misma identidad y pueden mantener sesio
 
 La edición administrativa usa una ruta estática y un parámetro; no necesita generar una página Astro nueva por cada producto del panel. Las rutas desconocidas no deben redirigirse silenciosamente al catálogo con respuesta 200.
 
-Navegación pública: nombre de la tienda con enlace a `/`, «La tienda» y «Carrito» con contador de unidades solicitadas. El pie incluye «Administración», «Privacidad» y la información de contacto válida. No hay portada independiente ni carrusel publicitario.
+Navegación pública: nombre de la tienda con enlace a `/`, «La tienda» y «Carrito» con contador de unidades solicitadas. El pie incluye «Administración» y la información de contacto válida. No hay portada independiente ni carrusel publicitario.
 
 ## 5. Diseño y comportamiento adaptable
 
@@ -203,7 +202,7 @@ Esta paleta no representa una identidad comercial aprobada. Queda como diseño i
 - Desde 1.024 px: catálogo de cuatro columnas, filtros laterales y ficha con galería a la izquierda y compra a la derecha.
 - Fotografías de tarjeta en un contenedor 4:5 con `object-fit: contain`; no cortar zapatos o frascos para llenar el área.
 - El panel de administración debe ser utilizable a 360 px de ancho. El buscador aparece al inicio, seguido de «Nuevo producto» y el acceso «Publicar cambios» cuando está disponible. Las tarjetas muestran una miniatura de 56 × 70 px si hay foto, nombre, precio, estado y «Editar» visible.
-- El editor móvil presenta Datos → Fotos → Variantes en un formulario continuo con «Guardar borrador» fijo abajo. Las fotos se habilitan después del primer guardado.
+- El editor móvil presenta Datos → Fotos → Variantes en un formulario continuo con «Guardar borrador» fijo abajo. Las fotos pueden seleccionarse al crear el producto.
 - No bloquear el contenido con ventanas promocionales ni banners de registro.
 
 ### 5.3. Accesibilidad
@@ -525,11 +524,9 @@ Cada día admite cerrado o un intervalo `HH:mm–HH:mm` de apertura/cierre del m
 
 Cerrar físicamente la tienda no bloquea consultas por WhatsApp cuando el número está configurado. El texto debe aclarar que la atención y cualquier compra se confirmarán en ese canal.
 
-### 12.4. Condiciones informativas y privacidad
+### 12.4. Condiciones informativas de compra
 
 Texto funcional de compra: «Los precios se muestran en USD. Esta web prepara una solicitud por WhatsApp. La tienda confirmará disponibilidad, cantidad, pago y condiciones de entrega antes de la venta». No inventar políticas de devolución, garantías, plazos de reparto ni métodos de pago concretos.
-
-La página de privacidad explica el carrito local de 30 días, el identificador local para evitar puntuaciones repetidas, las puntuaciones almacenadas y el uso de Supabase, Cloudflare Turnstile, Google Maps al abrirlo y WhatsApp al contactar. No añade analítica ni afirma que los proveedores no procesan datos técnicos. El contacto para consultas es el WhatsApp real cuando esté configurado. No incluir un banner de consentimiento publicitario sin que existan tecnologías publicitarias.
 
 ## 13. Administración y edición concurrente
 
@@ -667,7 +664,7 @@ Sin JavaScript: mantener información general y un aviso de que catálogo actual
 
 Cada ficha activa tiene título `<producto> | <tienda>`, descripción derivada de hasta 160 caracteres del texto plano, canonical absoluto, etiquetas Open Graph y Twitter Card con la portada de detalle. No generar imagen social mediante un servicio de pago.
 
-Generar `sitemap.xml` con inicio, tienda y productos disponibles al construir; no incluir admin, carrito, privacidad, filtros, retirados o agotados. Una reposición posterior requiere publicar para incorporar la ficha al sitemap, aunque la aplicación ya pueda mostrarla. Fichas agotadas/retiradas en el momento de construir llevan `noindex,follow`. La siguiente publicación actualiza esas directivas al cambiar el estado.
+Generar `sitemap.xml` con inicio, tienda y productos disponibles al construir; no incluir admin, carrito, filtros, retirados o agotados. Una reposición posterior requiere publicar para incorporar la ficha al sitemap, aunque la aplicación ya pueda mostrarla. Fichas agotadas/retiradas en el momento de construir llevan `noindex,follow`. La siguiente publicación actualiza esas directivas al cambiar el estado.
 
 Canonical de resultados filtrados apunta a `/`; no prometer metadatos diferentes por filtro. Generar datos estructurados `Product` únicamente con nombre, descripción, imágenes y URL reales. En esta versión no generar `Offer` ni `AggregateRating` en JSON-LD para evitar declarar como actuales precio, disponibilidad o valoración operativa que pueden cambiar entre publicaciones. Datos de negocio estructurados omiten dirección exacta y horarios cuando faltan.
 
@@ -743,7 +740,7 @@ La garantía es un voto por producto e identificador de navegador. Borrar datos 
 | `admin-login` | POST; `verify_jwt=false`; alias, contraseña, Turnstile de Auth y UUID autorizado. |
 | `submit-rating` | POST; `verify_jwt=false`; validación propia, Siteverify, límites y unicidad. |
 | `publish-catalog` | POST; `verify_jwt=true`; además `auth.getUser(token)` y lista administrativa. |
-| `publication-status` | GET para consultar estado o POST para «Comprobar estado»; `verify_jwt=true`, usuario y lista administrativa. POST ejecuta la misma lógica de conciliación en servidor, sin devolver el secreto técnico. |
+| `publication-status` | GET para consultar estado o POST para «Comprobar estado»; `verify_jwt=false` para admitir Cron. Para llamadas del panel valida manualmente `auth.getUser(token)` y la lista administrativa; Cron presenta `RECONCILE_TOKEN` en una cabecera. POST ejecuta la misma lógica de conciliación en servidor, sin devolver el secreto técnico. |
 | `build-snapshot` | POST; `verify_jwt=false`; secreto exclusivo `BUILD_SNAPSHOT_TOKEN`, comparado en tiempo constante. |
 | `reconcile-publication` | POST; `verify_jwt=false`; secreto distinto `RECONCILE_TOKEN`, sin acceso directo desde JavaScript público. |
 
@@ -827,7 +824,8 @@ Las migraciones SQL estarán versionadas. Se probarán primero en Supabase local
 | Supabase, secreto | `CF_API_TOKEN` | Token de la cuenta seleccionada con permiso Pages Write; las funciones limitarán las operaciones al proyecto configurado. |
 | Supabase, secreto | `BUILD_SNAPSHOT_TOKEN` | El mismo token exclusivo configurado en Pages. |
 | Supabase, secreto y Vault | `RECONCILE_TOKEN` | Token aleatorio independiente para las comprobaciones temporales de Cron. |
-| Supabase Vault | `publish_status_url` | URL exacta de la función de comprobación. |
+| Supabase Vault | `publish_status_url` | URL exacta de la función `publication-status`. |
+| Supabase Vault | `publishable_key` | Clave publicable para que Cron pueda invocar Edge Functions. |
 
 `SUPABASE_URL` es la URL que proporciona el runtime de las funciones. Las variables de la tabla deben figurar en `.env.example` separadas por destino; las sitekeys y la clave publicable no son secretos. Los scripts locales de aprovisionamiento requieren URL y clave privilegiada, y solicitan correo/contraseña de manera interactiva.
 

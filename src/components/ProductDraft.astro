@@ -42,7 +42,7 @@ const { edit = false } = Astro.props;
       <div class="mt-2 grid gap-2 sm:grid-cols-2" id="opciones-categorias"></div>
       <p id="error-categoryIds" class="mt-1 text-sm text-danger empty:hidden"></p>
     </fieldset>
-    <fieldset class="grid gap-3 border-t border-line pt-4" id="fotografias" hidden={!edit}>
+    <fieldset class="grid gap-3 border-t border-line pt-4" id="fotografias">
       <legend class="text-lg font-semibold">Fotografías</legend>
       <label for="seleccionar-fotos">Agregar fotos</label>
       <input class="min-w-0" id="seleccionar-fotos" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple aria-describedby="limite-fotos estado-fotos" />
@@ -63,7 +63,6 @@ const { edit = false } = Astro.props;
         </li>
       </template>
     </fieldset>
-    {!edit && <p id="ayuda-fotos" class="text-sm text-muted">Guarda el borrador para añadir fotografías.</p>}
     <fieldset class="grid gap-3 border-t border-line pt-4" id="variantes">
       <legend class="text-lg font-semibold">Variantes</legend>
       <div>
@@ -368,6 +367,29 @@ const { edit = false } = Astro.props;
       const draft = parsed.data;
       const savedEditCount = editCount;
       const uploaded: string[] = [];
+      const draftParams = {
+        p_name: draft.name,
+        p_description: draft.description || null,
+        p_gender: draft.gender,
+        p_price_cents: draft.price,
+        p_category_ids: draft.categoryIds,
+        p_variant_mode: combinations.data.mode,
+        p_variants: combinations.data.variants,
+      };
+      if (!productId && photos.changed) {
+        const { data, error } = await client.rpc('admin_save_product', {
+          ...draftParams, p_id: null, p_expected_revision: null, p_images: null,
+        }).single();
+        const created = savedDraftSchema.safeParse(data);
+        if (error || !created.success) {
+          saveStatus.textContent = 'No pudimos confirmar la creación del borrador. Revisa el listado antes de volver a intentarlo.';
+          submit.disabled = variantFields.disabled = photoFields.disabled = false;
+          return;
+        }
+        productId = created.data.id;
+        revision = created.data.revision;
+        history.replaceState(null, '', '/admin/productos/editar/?id=' + encodeURIComponent(productId));
+      }
       let images;
       try {
         images = productId ? await photos.upload(productId, uploaded, async (path, blob) => {
@@ -377,20 +399,15 @@ const { edit = false } = Astro.props;
       } catch (error) {
         const cleanup = await handleUnusedUploads(uploaded);
         photoFields.querySelector<HTMLElement>('[data-photo-status]')!.textContent = '';
-        saveStatus.textContent = (error instanceof Error ? error.message : 'No pudimos preparar las fotografías.') + cleanup;
+        saveStatus.textContent = (error instanceof Error ? error.message : 'No pudimos preparar las fotografías.')
+          + (!edit && productId ? ' El borrador se creó sin estas fotografías; vuelve a guardar para reintentarlo.' : '') + cleanup;
         submit.disabled = variantFields.disabled = photoFields.disabled = false;
         return;
       }
       const { data, error } = await client.rpc('admin_save_product', {
         p_id: productId,
         p_expected_revision: revision,
-        p_name: draft.name,
-        p_description: draft.description || null,
-        p_gender: draft.gender,
-        p_price_cents: draft.price,
-        p_category_ids: draft.categoryIds,
-        p_variant_mode: combinations.data.mode,
-        p_variants: combinations.data.variants,
+        ...draftParams,
         p_images: images,
       }).single();
       const saved = savedDraftSchema.safeParse(data);
@@ -401,7 +418,8 @@ const { edit = false } = Astro.props;
           INVALID_VARIANTS: 'Revisa las tallas, los colores y las combinaciones repetidas.',
           INVALID_IMAGES: 'No pudimos verificar las dos versiones de cada fotografía.',
         };
-        saveStatus.textContent = (errors[error?.message ?? ''] ?? 'No pudimos confirmar el guardado. Recarga para comprobar si se aplicó.') + cleanup;
+        saveStatus.textContent = (errors[error?.message ?? ''] ?? 'No pudimos confirmar el guardado. Recarga para comprobar si se aplicó.')
+          + (!edit && productId ? ' El borrador ya fue creado.' : '') + cleanup;
         submit.disabled = variantFields.disabled = photoFields.disabled = false;
         return;
       }
@@ -415,8 +433,6 @@ const { edit = false } = Astro.props;
       productId = saved.data.id;
       revision = saved.data.revision;
       if (images) photos.set(images, imageUrl);
-      photoFields.hidden = false;
-      document.querySelector<HTMLElement>('#ayuda-fotos')?.setAttribute('hidden', '');
       void refreshRuntime();
       saveStatus.textContent = dirty ? 'Borrador guardado. Tienes cambios sin guardar.' : 'Borrador guardado.';
     });

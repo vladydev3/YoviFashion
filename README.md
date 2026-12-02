@@ -11,8 +11,9 @@ Catálogo de una tienda física en Regla, La Habana. El sitio usa Astro 7 en sal
 - Variantes con talla y color, orden editable y disponibilidad inmediata. Los cambios de atributos conservan las identidades históricas. Retirar o restablecer un producto se guarda por separado del borrador.
 - Fotografías desde el editor de un borrador guardado. El navegador genera el detalle y la miniatura WebP, los sube a Supabase Storage y guarda las referencias juntas con el borrador. La primera fotografía es la portada.
 - Administración de categorías de dos niveles y borrador de los datos del negocio, contactos, mapas y horario. Las revisiones protegen las ediciones hechas desde otra sesión.
-- Publicación local desde el panel, con validación de borradores, snapshot congelado, compilación de fichas y limpieza de fotografías sin referencias.
-- Quedan pendientes el despliegue en Cloudflare Pages, el carrito operativo, los pedidos por WhatsApp y el envío y moderación de valoraciones.
+- Publicación local con validación de borradores, snapshot congelado, compilación de fichas y limpieza de fotografías sin referencias; en producción, el botón inicia el despliegue automático y su conciliación.
+- Vista previa local de publicaciones con una base Supabase remota mediante `npm run snapshot:remote`.
+- Quedan pendientes configurar y verificar los proveedores de Cloudflare Pages y Supabase para producción, además del envío y moderación de valoraciones.
 
 ## Vista previa
 
@@ -26,6 +27,8 @@ npm run dev
 Abre `http://localhost:4321`. Con las variables de Supabase vacías se muestran las páginas públicas iniciales. El acceso administrativo queda pendiente de configuración.
 
 Para previsualizar una publicación, sigue el flujo de publicación local. `npm run build:local` genera una compilación de preparación. `npm run build` queda bloqueado hasta implementar la obtención del snapshot autorizado para Cloudflare Pages.
+
+Con `PUBLIC_SUPABASE_URL` y `PUBLIC_SUPABASE_PUBLISHABLE_KEY` apuntando a Supabase remoto, `npm run dev` consulta la publicación activa con las API públicas y conserva sus rutas hasta reiniciar el servidor. Reinícialo después de publicar otra versión. Las acciones administrativas y del carrito usan esa misma base remota.
 
 ## Supabase y acceso administrativo local
 
@@ -63,6 +66,33 @@ Configura `PUBLIC_SITE_URL` en `.env` con el origen HTTPS real para generar las 
 La limpieza se ejecuta al final del comando. Para procesar la cola por separado, usa `npm run snapshot:local -- --cleanup-only`. Puedes comprobarla quitando una foto de un borrador que ya esté publicado. Seguirá en Storage mientras la usen la versión activa o la congelada. Publica el reemplazo y comprueba que se eliminaron las dos versiones WebP de la foto anterior.
 
 Si la generación falla, el panel muestra el fallo y permite congelar un nuevo intento. Si se interrumpe la confirmación de la activación, vuelve a ejecutar el comando desde la misma carpeta. Si tuviste que cerrar el proceso por la fuerza y quedó `output/.snapshot-local.lock`, elimina esa carpeta vacía cuando hayas confirmado que el proceso terminó. Conserva `output/.snapshot-local-runner` para retomar el intento.
+
+### Vista previa local con Supabase remoto
+
+Configura en `.env` la URL HTTPS y la clave pública de la instancia remota. En `.env.admin`, configura esa misma URL en `SUPABASE_URL` y su clave privilegiada en `APP_SUPABASE_SECRET_KEY`; nunca expongas esta última en el navegador ni en Pages. La base remota debe tener aplicadas las migraciones del proyecto y una cuenta administrativa configurada.
+
+Abre el panel en `localhost` con `npm run dev`, revisa los borradores y pulsa **Congelar versión**. Ejecuta `npm run snapshot:remote` y después `npm run preview`. El comando genera y comprueba las fichas localmente, activa la versión en la base remota y procesa la limpieza de imágenes. La activación afecta a todos los clientes que usan esa base; no despliega `dist/` a un servidor público. Para retomar un intento utiliza el mismo comando; para procesar solo la limpieza, usa `npm run snapshot:remote -- --cleanup-only`.
+
+## Publicación automática en Cloudflare Pages
+
+En producción, **Publicar cambios** mantiene la revisión previa y luego inicia el despliegue sin comandos locales. La base congela el snapshot; Cloudflare compila el commit de producción que ya está activo, genera las fichas y publica. Supabase activa ese snapshot solo después de comprobar el estado del despliegue y que `publication.json` servido en `PUBLIC_SITE_URL` coincide con el ID y el hash esperados. Las ediciones que se guarden durante el proceso quedan pendientes para la siguiente publicación.
+
+La integración requiere configurar los proveedores una vez:
+
+1. Aplica las migraciones de producción mediante `npx supabase db push` y despliega `publish-catalog`, `publication-status`, `build-snapshot` y `reconcile-publication` con `npx supabase functions deploy <nombre>`. Configura en Supabase los secretos `APP_SUPABASE_SECRET_KEY`, `APP_SUPABASE_PUBLISHABLE_KEY`, `APP_SITE_URL`, `CF_ACCOUNT_ID`, `CF_PAGES_PROJECT`, `CF_API_TOKEN`, `BUILD_SNAPSHOT_TOKEN` y `RECONCILE_TOKEN`. El token de Cloudflare requiere permiso Pages Write para la cuenta y el proyecto correspondientes. No se configura la clave privilegiada en Pages.
+2. En Cloudflare Pages, conecta el repositorio, usa `main` como rama de producción, `dist` como directorio de salida y `npm ci && npm run check && npm run build` como comando. Configura `NODE_VERSION=22.23.4`, las variables públicas de Supabase y Turnstile, `PUBLIC_SITE_URL` y `BUILD_SNAPSHOT_TOKEN`. Para la primera compilación, configura temporalmente `BOOTSTRAP_MODE=true`; requiere que la consulta a Supabase confirme que todavía no hay una publicación activa. Después de esa compilación, ponlo en `false` y desactiva los despliegues automáticos por cambios Git y de ramas de vista previa. Los cambios de código se publican por el flujo controlado del proyecto.
+3. En Vault de Supabase, crea estos secretos desde el SQL Editor, sustituyendo los valores localmente:
+
+   ~~~sql
+   select vault.create_secret('https://<project-ref>.supabase.co/functions/v1/publication-status', 'publish_status_url');
+   select vault.create_secret('<publishable-key>', 'publishable_key');
+   select vault.create_secret('<same-RECONCILE_TOKEN>', 'RECONCILE_TOKEN');
+   ~~~
+
+   `RECONCILE_TOKEN` debe coincidir con el secreto configurado para Edge Functions. Supabase Cron usa esos secretos para continuar la comprobación aunque cierres el panel.
+4. Inicia sesión en el dominio canónico de la tienda, pulsa **Publicar cambios**, revisa los productos y confirma **Publicar versión**. El panel informa del despliegue y sigue consultando su estado. Si necesita atención, **Comprobar estado** concilia el mismo intento; **Reanudar comprobaciones** concede otros 60 intentos y no inicia otro despliegue.
+
+La primera compilación sigue el procedimiento de bootstrap de `PROYECTO_CATALOGO.md`; este botón no configura ni migra los proveedores. Una respuesta incierta de Cloudflare nunca inicia un segundo despliegue automáticamente. La publicación conserva la versión activa hasta validar la nueva. El build de producción requiere las variables de Pages y falla si no encuentra un snapshot asociado exactamente con su URL y rama.
 
 ## Pruebas desde un móvil en la misma red
 

@@ -2,8 +2,9 @@
 import Public from '../layouts/Public.astro';
 import { localSnapshot } from '../lib/catalog/local-snapshot.mjs';
 import { sorts } from '../lib/catalog/query';
+import { devPublication } from '../lib/catalog/dev-publication';
 
-const snapshot = localSnapshot()?.snapshot;
+const snapshot = localSnapshot()?.snapshot ?? (import.meta.env.DEV ? await devPublication() : null);
 const name = snapshot?.settings.name;
 ---
 <Public title={name ?? 'Catálogo de la tienda'} description={snapshot?.settings.description ?? undefined} indexable={!!snapshot}>

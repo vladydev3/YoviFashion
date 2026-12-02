@@ -1,9 +1,10 @@
 ---
 import Public from '../../layouts/Public.astro';
 import { localSnapshot } from '../../lib/catalog/local-snapshot.mjs';
+import { devPublication } from '../../lib/catalog/dev-publication';
 import { businessDays } from '../../lib/contracts/business';
 
-const settings = localSnapshot()?.snapshot.settings;
+const settings = localSnapshot()?.snapshot.settings ?? (import.meta.env.DEV ? (await devPublication())?.settings : undefined);
 const socialLinks = [
   { name: 'Instagram', href: settings?.instagramUrl },
   { name: 'Facebook', href: settings?.facebookUrl },
