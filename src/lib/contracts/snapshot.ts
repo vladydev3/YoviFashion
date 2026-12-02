@@ -23,7 +23,7 @@ const variant = z.object({ id: z.uuid(), size: z.string().min(1).refine((value) 
   color: z.string().min(1).refine((value) => Array.from(value).length <= 40).nullable(), available: z.boolean() });
 
 export const snapshotProduct = identity.extend({
-  name: z.string().min(2), description: z.string().refine((value) => value.trim().length > 0), gender: z.enum(['hombre', 'mujer', 'unisex']),
+  name: z.string().min(2), description: text, gender: z.enum(['hombre', 'mujer', 'unisex']),
   priceCents: z.int().min(1).max(99_999_999), variantMode: z.enum(['none', 'size', 'color', 'size_color']),
   categoryIds: z.array(z.uuid()).min(1).max(10), images: z.array(catalogImage).min(1).max(3),
   variants: z.array(variant).min(1).max(100),

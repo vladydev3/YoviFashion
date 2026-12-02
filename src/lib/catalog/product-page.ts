@@ -134,6 +134,7 @@ function renderProduct(product: CatalogProduct) {
   byId('product-name').textContent = product.name;
   byId('product-price').textContent = formatPrice(product.priceCents);
   byId('product-description').textContent = product.description;
+  byId('product-description').hidden = !product.description?.trim();
   byId('product-gender').textContent = genderLabels[product.gender];
   byId('product-rating').textContent = ratingLabel(product.rating);
   if (!previous || JSON.stringify(previous.categories) !== JSON.stringify(product.categories)) {

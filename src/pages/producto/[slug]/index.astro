@@ -25,10 +25,10 @@ const title = (product?.name ?? 'Producto no disponible') + ' | ' + (storeName ?
 const url = canonicalUrl(Astro.url.pathname);
 const images = available && product && import.meta.env.PUBLIC_SUPABASE_URL
   ? product.images.map(({ detailPath }) => productImageUrl(detailPath)) : [];
-const description = product ? metaDescription(product.description) : 'Este producto no está disponible.';
+const description = product ? metaDescription(product.description || product.name) : 'Este producto no está disponible.';
 const structuredData = available && product && url && images.length ? {
   '@context': 'https://schema.org', '@type': 'Product',
-  name: product.name, description: product.description, image: images, url,
+  name: product.name, ...(product.description ? { description: product.description } : {}), image: images, url,
 } : undefined;
 ---
 <Public title={title} description={description} indexable={available} image={images[0]} structuredData={structuredData}>

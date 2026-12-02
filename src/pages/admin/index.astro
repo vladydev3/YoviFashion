@@ -124,8 +124,12 @@ import Publication from '../../components/Publication.astro';
         return;
       }
 
-      status.textContent = change?.message ?? (result.data.items.length ? '' : search || state
+      status.textContent = change?.message ?? (params.get('eliminado') === '1' ? 'Producto eliminado.' : result.data.items.length ? '' : search || state
         ? 'No encontramos productos con esa búsqueda.' : 'Todavía no hay borradores.');
+      if (params.has('eliminado')) {
+        params.delete('eliminado');
+        history.replaceState(null, '', params.size ? '/admin/?' + params : '/admin/');
+      }
       const rows = document.createDocumentFragment();
       let changedButton: HTMLButtonElement | undefined;
       for (const product of result.data.items) {

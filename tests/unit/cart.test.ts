@@ -18,8 +18,8 @@ describe('carrito', () => {
     const full = Array.from({ length: 30 }, (_, i) => ({ ...item, variantId: String(i) }));
     expect(addItem(full, item).items).toBe(full);
   });
-  it('genera el mensaje exacto en centavos sin atributos ausentes', () => {
+  it('genera el mensaje con la cabecera del pedido y omite atributos ausentes', () => {
     expect(cartMessage([{ name: 'Camiseta', size: 'M', color: null, quantity: 3, priceCents: 1299, subtotalCents: 3897 }]))
-      .toBe('Producto: Camiseta\nTalla: M\nCantidad: 3\nPrecio unitario: 12,99 USD\nSubtotal: 38,97 USD');
+      .toBe('Pedido de YoviFashion\n\nProducto: Camiseta\nTalla: M\nCantidad: 3\nPrecio unitario: 12,99 USD\nSubtotal: 38,97 USD');
   });
 });

@@ -32,7 +32,6 @@ export function setupPublication(client: SupabaseClient, refreshProducts: () => 
   const command = document.querySelector<HTMLElement>('#comando-publicacion')!;
   command.querySelector('code')!.textContent = remote ? 'npm run snapshot:remote' : 'npm run snapshot:local';
   command.hidden = true;
-  const check = document.querySelector<HTMLButtonElement>('#consultar-publicacion')!;
   const resume = document.querySelector<HTMLButtonElement>('#reanudar-publicacion')!;
   const open = document.querySelector<HTMLButtonElement>('#publicar-cambios')!;
   open.hidden = false;
@@ -54,23 +53,23 @@ export function setupPublication(client: SupabaseClient, refreshProducts: () => 
     return !error && parsed.success ? parsed.data : null;
   }
 
-  async function refresh(reconcile = false) {
+  async function refresh() {
     if (refreshing || saving) return;
-    refreshing = check.disabled = true;
+    refreshing = true;
     try {
       const result = production
-        ? await client.functions.invoke('publication-status', { method: reconcile ? 'POST' : 'GET', ...(reconcile ? { body: {} } : {}) })
+        ? await client.functions.invoke('publication-status', { method: 'GET' })
         : { data: await read(), error: null };
       const parsed = publicationStatus.safeParse(result.data);
       if (result.error || !parsed.success) {
-        status.textContent = 'No pudimos consultar la publicación. Pulsa «Comprobar estado» para reintentar.';
+        status.textContent = 'No pudimos consultar la publicación. Lo intentaremos de nuevo automáticamente.';
         open.disabled = true;
         return;
       }
       const { active, pending, draftRevision, lastError } = parsed.data;
       const current = active ? 'Versión activa desde ' + date.format(new Date(active.at)) + '.' : 'Todavía no hay una versión activa.';
       const progress = pending?.status === 'building' ? (production ? 'Despliegue en curso o verificando la versión publicada.' : 'Generando fichas o esperando que se confirme la activación.')
-        : pending?.status === 'needs_attention' ? 'La publicación necesita atención. Puedes comprobarla o reanudar su seguimiento.'
+        : pending?.status === 'needs_attention' ? 'La publicación necesita atención. Puedes reanudar su seguimiento.'
         : pending ? (production ? 'Preparando el despliegue de la versión congelada.' : 'Versión congelada. Esperando la compilación local.')
         : lastError ? 'La última publicación falló. ' + lastError : '';
       status.textContent = [current, progress].filter(Boolean).join(' ');
@@ -86,7 +85,7 @@ export function setupPublication(client: SupabaseClient, refreshProducts: () => 
       if (activeId !== undefined && activeId !== id) refreshProducts();
       activeId = id;
     } finally {
-      refreshing = check.disabled = false;
+      refreshing = false;
     }
   }
 
@@ -135,7 +134,6 @@ export function setupPublication(client: SupabaseClient, refreshProducts: () => 
     }
   }
 
-  check.addEventListener('click', () => { void refresh(production); });
   resume.addEventListener('click', async () => {
     resume.disabled = true;
     const { error } = await client.functions.invoke('publication-status', { method: 'POST', body: { resume: true } });
@@ -178,7 +176,7 @@ export function setupPublication(client: SupabaseClient, refreshProducts: () => 
     } else {
       dialogStatus.textContent = failureCode === 'PUBLICATION_TOO_LARGE'
         ? 'La versión supera el límite de 10 MiB.'
-        : 'No pudimos confirmar la versión. Comprueba el estado antes de volver a intentarlo.';
+        : 'No pudimos confirmar la versión. Espera a que se actualice el estado antes de volver a intentarlo.';
       confirm.disabled = false;
     }
     void refresh();

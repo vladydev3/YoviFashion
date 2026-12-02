@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { formatPrice, productDraftSchema } from '../../src/lib/contracts/product';
+import { snapshotProduct } from '../../src/lib/contracts/snapshot';
 import { loginSchema, passwordSchema } from '../../supabase/functions/_shared/auth';
 
 const draft = { name: '  Camiseta  ', description: '', gender: 'unisex', categoryIds: [] };
@@ -36,4 +37,9 @@ describe('Acceso administrativo', () => {
     expect(passwordSchema.safeParse('🙂'.repeat(18)).success).toBe(true);
     expect(passwordSchema.safeParse('🙂'.repeat(19)).success).toBe(false);
   });
+});
+
+test('el producto publicado admite descripción nula', () => {
+  expect(snapshotProduct.shape.description.safeParse(null).success).toBe(true);
+  expect(snapshotProduct.shape.description.safeParse('Descripción').success).toBe(true);
 });

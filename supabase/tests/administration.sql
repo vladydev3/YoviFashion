@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(30);
+select plan(32);
 
 delete from private.admin_account where singleton;
 insert into auth.users (id, email) values ('bb82ff4e-8991-4f9d-8eb3-91e406d0a662', 'administracion-pruebas@example.test');
@@ -52,6 +52,12 @@ select is((admin_save_product('Producto de variantes pgTAP','Descripción','unis
   'none','[{}]')).revision, 3::bigint, 'restaura el modo anterior');
 select is((select id from public.variants where product_id = (select id from product_test) and not is_retired),
   (select id from original_variant), 'restaurar reutiliza el UUID histórico');
+reset role;
+select is((select jsonb_array_length(payload->'variants') from private.publication_products where id = (select id from product_test)),
+  1, 'la siguiente publicación incluye una sola variante sin atributos');
+select ok((select payload#>>'{variants,0,size}' is null and payload#>>'{variants,0,color}' is null
+  from private.publication_products where id = (select id from product_test)), 'la publicación no conserva los atributos anteriores');
+set local role authenticated;
 select is(admin_set_product_hidden((select id from product_test), true, 1), 2::bigint, 'retirar guarda un estado operativo');
 select is((admin_list_products('Producto de variantes pgTAP',1,true)->>'total')::integer, 1, 'el filtro encuentra el producto retirado');
 select is(admin_set_product_hidden((select id from product_test), false, 2), 3::bigint, 'se puede restablecer el producto');

@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(29);
+select plan(34);
 
 update private.site_state set active_release_id = null, pending_release_id = null;
 set constraints queue_removed_product_image immediate;
@@ -21,7 +21,7 @@ set local request.jwt.claim.sub = 'bb82ff4e-8991-4f9d-8eb3-91e406d0a672';
 set local role authenticated;
 select ok(not has_function_privilege('public.local_claim_image_cleanup()', 'EXECUTE'), 'el navegador no puede reclamar eliminaciones');
 create temp table fixture as
-select (admin_save_product('Completo publicación TAP', 'Descripción', 'unisex', 1299,
+select (admin_save_product('Completo publicación TAP', null, 'unisex', 1299,
   array[(select id from categories where slug = 'pantalones')])).id;
 select admin_save_product('Incompleto publicación TAP', null, 'unisex', null, '{}');
 reset role;
@@ -30,12 +30,12 @@ select 'product-images', fixture.id || '/bb82ff4e-8991-4f9d-8eb3-91e406d0a673/' 
   '{"mimetype":"image/webp","size":100}'::jsonb from fixture cross join unnest(array['detail.webp','thumb.webp']) path;
 
 set local role authenticated;
-select admin_save_product('Completo publicación TAP', 'Descripción', 'unisex', 1299,
+select admin_save_product('Completo publicación TAP', null, 'unisex', 1299,
   array[(select id from categories where slug = 'pantalones')], (select id from fixture), 1, null, null,
   '[{"id":"bb82ff4e-8991-4f9d-8eb3-91e406d0a673","detail_width":100,"detail_height":100,"detail_bytes":100,
     "thumb_width":90,"thumb_height":90,"thumb_bytes":100}]');
 select is(admin_publication_status(true)#>>'{review,1,result}', 'excluded', 'el borrador incompleto se excluye explícitamente');
-select is(admin_publication_status(true)#>>'{review,0,result}', 'included', 'el producto agotado se incluye');
+select is(admin_publication_status(true)#>>'{review,0,result}', 'included', 'el producto sin descripción se incluye');
 select admin_queue_image_cleanup((select id from fixture), array[(select detail_path from product_images where product_id = (select id from fixture))]);
 reset role;
 select is(cardinality(local_claim_image_cleanup()), 0, 'la cola protege una foto que solo referencia el borrador');
@@ -49,6 +49,8 @@ select throws_ok($$select admin_freeze_publication(gen_random_uuid(), 0)$$,
   'PT409', 'PUBLICATION_PENDING', 'no se crean dos publicaciones pendientes');
 select throws_ok($$select admin_delete_draft((select id from fixture), 2)$$,
   'PT409', 'PRODUCT_IN_PENDING_PUBLICATION', 'la identidad congelada sobrevive hasta completar el intento');
+select throws_ok($$select admin_delete_product((select id from fixture), 2)$$,
+  'PT409', 'PRODUCT_IN_PENDING_PUBLICATION', 'la operación nueva también protege los productos de la versión congelada');
 select ok(catalog_local_visibility()->>'releaseId' is null, 'el público nunca lee el candidato');
 select admin_save_product('Nombre guardado durante la compilación', null, 'unisex', 1299,
   array[(select id from categories where slug = 'pantalones')], (select id from fixture), 2, null, null, '[]');
@@ -77,6 +79,8 @@ select is(catalog_local_visibility()#>>'{productIds,0}', (select id::text from f
 select admin_set_product_hidden((select id from fixture), true, 1);
 select is(catalog_local_visibility()->'productIds', '[]'::jsonb, 'retirar oculta de inmediato');
 select admin_freeze_publication(gen_random_uuid(), (admin_publication_status()->>'draftRevision')::bigint);
+select throws_ok($$select admin_delete_product((select id from fixture), 3)$$,
+  'PT409', 'PRODUCT_IN_PENDING_PUBLICATION', 'también se protege la ficha de retirado de una versión congelada');
 reset role;
 truncate build;
 insert into build select local_begin_publication((select id from worker));
@@ -99,6 +103,16 @@ select is(catalog_settings()->>'releaseId', (select id from last_active), 'el in
 set local role authenticated;
 select is(admin_publication_status()->'pending', 'null'::jsonb, 'el fallo libera la publicación pendiente');
 select is(admin_publication_status()->>'lastError', 'Falló la generación o instalación de las fichas.', 'el panel recibe el diagnóstico del fallo');
+select lives_ok($$select admin_delete_product((select id from fixture), 3)$$, 'se puede eliminar un producto retirado tras completar la publicación');
+select admin_freeze_publication(gen_random_uuid(), (admin_publication_status()->>'draftRevision')::bigint);
+reset role;
+truncate build;
+insert into build select local_begin_publication((select id from worker));
+select is((select jsonb_array_length((payload->>'serialized')::jsonb->'tombstones') from build), 0,
+  'la compilación nueva prescinde de la ruta del producto eliminado');
+select local_finish_publication((select (payload->>'releaseId')::uuid from build), (select payload->>'snapshotHash' from build), (select id from worker));
+select is(catalog_product('completo-publicacion-tap-' || (select id from fixture))->>'code', 'NOT_FOUND',
+  'la ficha desaparece al activar la publicación nueva');
 
 select * from finish();
 rollback;

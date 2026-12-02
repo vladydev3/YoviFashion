@@ -2,7 +2,6 @@
 import Public from '../../layouts/Public.astro';
 import { localSnapshot } from '../../lib/catalog/local-snapshot.mjs';
 import { devPublication } from '../../lib/catalog/dev-publication';
-import { businessDays } from '../../lib/contracts/business';
 
 const settings = localSnapshot()?.snapshot.settings ?? (import.meta.env.DEV ? (await devPublication())?.settings : undefined);
 const socialLinks = [
@@ -24,19 +23,6 @@ const socialLinks = [
           : <p class="mt-2 text-sm text-muted">Ubicación pendiente.</p>}
       </section>
       <section class="rounded-xl border border-line p-6">
-        <h2>Horario</h2>
-        {settings?.openingStatus !== 'weekly_schedule' && <p class="mt-3 font-medium">La tienda está cerrada actualmente.</p>}
-        {settings?.schedule.some(Boolean) ? (
-          <dl class="mt-3 grid gap-1 text-sm text-muted">
-            {settings.schedule.map((day, index) => (
-              <div class="flex flex-wrap justify-between gap-x-3">
-                <dt>{businessDays[index]}</dt><dd>{day ? day.opens + '–' + day.closes : 'Cerrado'}</dd>
-              </div>
-            ))}
-          </dl>
-        ) : <p class="mt-2 text-sm text-muted">Horario pendiente de confirmar.</p>}
-      </section>
-      <section class="rounded-xl border border-line p-6 sm:col-span-2">
         <h2>Contacto</h2>
         <ul class="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm">
           {settings?.whatsappNumber

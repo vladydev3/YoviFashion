@@ -21,8 +21,6 @@ const name = snapshot?.settings.name;
       </form>
     </div>
 
-    {snapshot?.settings.openingStatus === 'closed_temporarily' &&
-      <p class="mb-3 text-sm text-muted">La tienda física está cerrada temporalmente.</p>}
     <div class="grid items-start gap-5 lg:grid-cols-[11rem_minmax(0,1fr)]" id="catalog-layout">
       <aside id="catalog-filters-sidebar" class="hidden rounded-xl border border-line lg:sticky lg:top-4 lg:block" aria-labelledby="catalog-filter-heading" hidden>
         <h2 class="border-b border-line px-3 py-3 text-base sm:text-base" id="catalog-filter-heading" tabindex="-1">Filtros</h2>

@@ -1,13 +1,10 @@
 import { z } from 'zod';
 
-export const businessDays = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
-
 const optional = (field: z.ZodType<string>) => z.union([z.literal(''), field]).transform((value) => value || null);
 const phonePattern = /^\+?[\d().\s-]+$/u;
 const optionalUrl = (pattern: RegExp, message: string) => optional(z.string().max(2048)
   .refine((url) => !/[\s<>"\\]/u.test(url) && pattern.test(url), message));
 
-const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Completa la apertura y el cierre en HH:mm.');
 export const businessDraftSchema = z.object({
   name: optional(z.string().refine((name) => Array.from(name).length >= 2 && Array.from(name).length <= 80, 'Escribe un nombre de 2 a 80 caracteres.')),
   description: optional(z.string().refine((description) => Array.from(description).length <= 2000, 'Usa un máximo de 2.000 caracteres.')),
@@ -26,11 +23,7 @@ export const businessDraftSchema = z.object({
   facebook_url: optionalUrl(/^https:\/\/((www|m)\.)?facebook\.com\/([A-Za-z0-9.-]+\/?([?#].*)?|profile\.php\?id=\d+(&.*)?)$/,
     'Introduce un enlace de perfil de Facebook.'),
   tiktok_url: optionalUrl(/^https:\/\/(www\.)?tiktok\.com\/@[A-Za-z0-9._]+\/?([?#].*)?$/, 'Introduce un enlace de perfil de TikTok.'),
-  opening_status: z.enum(['closed_temporarily', 'weekly_schedule']),
-  schedule: z.array(z.object({ opens: time, closes: time })
-    .refine((day) => day.opens < day.closes, 'La hora de apertura debe ser anterior al cierre.').nullable()).length(7),
-}).refine((data) => data.opening_status !== 'weekly_schedule' || data.schedule.some(Boolean),
-  { path: ['opening_status'], message: 'Configura al menos un día abierto para activar el horario semanal.' });
+});
 
 export const businessTextFields = [
   { key: 'name', label: 'Nombre comercial', kind: 'text' }, { key: 'description', label: 'Descripción', kind: 'textarea' },

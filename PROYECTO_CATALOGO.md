@@ -22,7 +22,7 @@
 - [9. Fotografías y carga desde móvil](#9-fotografías-y-carga-desde-móvil)
 - [10. Carrito y WhatsApp](#10-carrito-y-whatsapp)
 - [11. Valoraciones: experiencia y reglas de negocio](#11-valoraciones-experiencia-y-reglas-de-negocio)
-- [12. Información del negocio, mapa y horarios](#12-información-del-negocio-mapa-y-horarios)
+- [12. Información del negocio y mapa](#12-información-del-negocio-y-mapa)
 - [13. Administración y edición concurrente](#13-administración-y-edición-concurrente)
 - [14. Arquitectura y modelo de datos](#14-arquitectura-y-modelo-de-datos)
 - [15. Errores, rendimiento, SEO y compatibilidad](#15-errores-rendimiento-seo-y-compatibilidad)
@@ -43,7 +43,7 @@
 | Fotografías | Implementado | Carga de hasta tres fotos, optimización WebP, portada, reordenación y limpieza de archivos sin referencias. Queda comprobar la carga desde un móvil real y la recuperación ante el fallo de una de las dos subidas. |
 | Publicación local | Implementado | El panel revisa los borradores y congela una versión. `npm run snapshot:local` valida el hash, genera y comprueba las fichas y el manifiesto, activa la versión y procesa la limpieza. `npm run preview` sirve el resultado. |
 | Catálogo público y fichas | Implementado | Tarjetas, búsqueda, filtros, ordenación, paginación, fichas con galería, variantes, cantidad y adición al carrito con revalidación. Falta comprobar el recorrido completo en dispositivo real. |
-| Información pública del negocio | Parcial | El panel guarda los datos como borrador. La vista publicada muestra nombre, descripción, dirección, enlace de ubicación, horario semanal y contactos. Faltan el mapa bajo demanda, el estado abierto/cerrado calculado con hora de servidor en `America/Havana`, los contactos en el pie y el refresco de configuración pública al recuperar el foco. |
+| Información pública del negocio | Parcial | El panel guarda los datos como borrador. La vista publicada muestra nombre, descripción, dirección, enlace de ubicación y contactos. Faltan el mapa bajo demanda, los contactos en el pie y el refresco de configuración pública al recuperar el foco. |
 | Carrito y WhatsApp | Implementado | Persistencia local, contador, edición de cantidades, validación de disponibilidad y precios, aceptación de cambios, mensaje y alternativas de copia y apertura. La migración y las pruebas SQL se ejecutaron en Supabase local; queda comprobar el recorrido completo y WhatsApp en dispositivos reales. |
 | Valoraciones | Parcial | La base de datos guarda la estructura de puntuaciones y agrega las aprobadas. Catálogo y fichas muestran el resultado y permiten ordenar por valoración. Faltan el envío de estrellas, Turnstile para valoraciones, los límites y la cola de moderación. |
 | SEO | Parcial | El build local genera metadatos y, con origen canónico, sitemap y etiquetas sociales. Falta condicionar la indexación y la inclusión de fichas en el sitemap a que estén configurados el nombre comercial y WhatsApp. |
@@ -51,7 +51,7 @@
 | Pruebas y puesta en marcha | Parcial | Hay pruebas unitarias y SQL. Faltan el comando `npm run test:e2e`, la comprobación de los tamaños y navegadores acordados, pruebas en dispositivo real y las comprobaciones de despliegue y rendimiento. |
 | Datos del negocio | Pendiente | Completar los valores reales desde el panel cuando estén disponibles. La preparación local puede usar los textos previstos para campos vacíos. Los fixtures se reservan para pruebas. |
 
-Para completar el recorrido local, sigue con [carrito y WhatsApp](#10-carrito-y-whatsapp), [valoraciones](#11-valoraciones-experiencia-y-reglas-de-negocio), los detalles pendientes de [la tienda](#12-información-del-negocio-mapa-y-horarios) y los [criterios de aceptación](#19-criterios-de-aceptación). El [README](README.md#publicación-local) tiene los pasos para publicar y revisar una versión local.
+Para completar el recorrido local, sigue con [carrito y WhatsApp](#10-carrito-y-whatsapp), [valoraciones](#11-valoraciones-experiencia-y-reglas-de-negocio), los detalles pendientes de [la tienda](#12-información-del-negocio-y-mapa) y los [criterios de aceptación](#19-criterios-de-aceptación). El [README](README.md#publicación-local) tiene los pasos para publicar y revisar una versión local.
 
 El 30 de noviembre de 2026 se ejecutaron `npm run check`, `npm run test` (30 pruebas aprobadas) y `npm run build:local` (compilación de preparación). `npm run db:test` quedó pendiente de ejecución efectiva porque Supabase local no estaba disponible. Quedan por probar el flujo en navegador y las comprobaciones en dispositivos reales.
 
@@ -104,7 +104,6 @@ El historial del código fuente y las versiones de despliegue que mantenga el pr
 | D07 | Diseño neutro provisional, claro, definido en la sección 5. | La marca todavía no está definida. |
 | D08 | Conservar aprobación previa de las puntuaciones. | La respuesta 19-A eligió visitantes con protección y revisión previa; la respuesta 20 restringe su contenido a estrellas. Se añade únicamente la cola mínima necesaria, aunque no se repitiera en la enumeración administrativa de la respuesta 22. |
 | D09 | Alias administrativo inicial `admin`; identidad interna de Supabase oculta detrás del alias. | Respeta el acceso por nombre de usuario sin sustituirlo por un formulario de correo. |
-| D10 | Tienda cerrada significa atención física cerrada; el catálogo sigue accesible. | Evita confundir el horario del local con la disponibilidad del sitio. |
 
 ## 2. Configuración inicial y datos comerciales pendientes
 
@@ -119,14 +118,11 @@ Los siguientes datos son configuración, no decisiones funcionales pendientes. D
 | País | `Cuba` | Cuba. |
 | Dirección exacta | `null` | «Dirección pendiente de confirmar. Regla, La Habana». |
 | URL del mapa y enlace de ubicación | `null` | Bloque «Ubicación pendiente»; sin mapa ni enlace funcional. |
-| Estado de atención | `closed_temporarily` | «La tienda está cerrada actualmente». |
-| Horario semanal | Siete días sin horario configurado | «Horario pendiente de confirmar». |
 | WhatsApp | `null` | «El contacto por WhatsApp estará disponible próximamente». |
 | Teléfono adicional y correo de contacto | `null` | No mostrar enlaces. |
 | Instagram, Facebook y TikTok | `null` | No mostrar iconos ni enlaces. |
 | Moneda | `USD` | No editable. |
 | Idioma | `es` | No hay selector de idioma. |
-| Zona horaria del negocio | `America/Havana` | Se usa para los horarios y fechas de operación de la tienda. |
 
 Reglas iniciales:
 
@@ -156,7 +152,7 @@ Las dos personas administradoras usan la misma identidad y pueden mantener sesio
 | `/` | Catálogo, búsqueda, filtros, ordenación y paginación. | Público; indexable cuando la configuración esté lista. |
 | `/producto/<slug>/` | Ficha de producto, variantes, galería y puntuaciones. | Público; depende de visibilidad y configuración. |
 | `/carrito/` | Líneas, cantidades, subtotales, total y acceso a WhatsApp. | Público; `noindex,follow`. |
-| `/tienda/` | Descripción, ubicación, horario, contactos y condiciones del canal. | Público; indexable cuando corresponda. |
+| `/tienda/` | Descripción, ubicación, contactos y condiciones del canal. | Público; indexable cuando corresponda. |
 | `/admin/login/` | Usuario, contraseña e inicio de sesión. | Público únicamente como formulario; `noindex,nofollow`. |
 | `/admin/` | Productos y estado de publicación. | Datos protegidos; `noindex,nofollow`. |
 | `/admin/productos/nuevo/` | Alta de producto. | Administrador. |
@@ -439,7 +435,7 @@ La validación no reserva productos ni garantiza que sigan disponibles después.
 
 ### 10.3. Mensaje exacto
 
-Por cada línea, en el orden del carrito:
+El mensaje empieza con «Pedido de YoviFashion» y una línea en blanco. Cada producto aparece en el orden del carrito con este formato:
 
 ```text
 Producto: <nombre actual>
@@ -455,6 +451,8 @@ Omitir por completo Talla o Color cuando el atributo sea `null`. Separar product
 Ejemplo de cálculo, exclusivamente para pruebas:
 
 ```text
+Pedido de YoviFashion
+
 Producto: Camiseta de prueba
 Talla: M
 Color: Negro
@@ -496,11 +494,11 @@ El administrador puede aprobar, rechazar y retirar la aprobación, pero no cambi
 
 Al ocultar un producto, conservar sus puntuaciones internamente, pero no mostrar su ficha de valoración pública. Al volver a estar disponible, las aprobadas vuelven a contarse. La moderación tiene efecto en las consultas dinámicas siguientes; el HTML de resumen se actualiza al publicar.
 
-## 12. Información del negocio, mapa y horarios
+## 12. Información del negocio y mapa
 
 ### 12.1. Campos editables
 
-Nombre comercial (2–80 caracteres o vacío), descripción (hasta 2.000), dirección exacta (hasta 250), teléfono adicional, correo de contacto opcional, WhatsApp, Instagram, Facebook, TikTok, URL para mapa incrustado, URL de ubicación compartida, estado de atención y horario semanal. Localidad, ciudad y país se muestran con los valores confirmados y no se convierten en un sistema multitienda.
+Nombre comercial (2–80 caracteres o vacío), descripción (hasta 2.000), dirección exacta (hasta 250), teléfono adicional, correo de contacto opcional, WhatsApp, Instagram, Facebook, TikTok, URL para mapa incrustado, URL de ubicación compartida. Localidad, ciudad y país se muestran con los valores confirmados y no se convierten en un sistema multitienda.
 
 Al vaciar un campo opcional se elimina su enlace público después de publicar. Los placeholders son ayudas de interfaz, no cadenas como `TU_TELEFONO` persistidas como contactos reales.
 
@@ -516,15 +514,7 @@ El mapa se carga al pulsar «Ver mapa», en un contenedor de 320 px de alto y an
 
 Referencia: [compartir e insertar un mapa desde Google Maps](https://support.google.com/maps/answer/7101463).
 
-### 12.3. Horarios
-
-Estado `closed_temporarily` inicial: mostrar que el local está cerrado independientemente de la hora. Estado `weekly_schedule`: calcular atención con el horario configurado en `America/Havana`.
-
-Cada día admite cerrado o un intervalo `HH:mm–HH:mm` de apertura/cierre del mismo día. Apertura debe ser menor que cierre; no admitir intervalos que crucen medianoche en esta versión. Para activar `weekly_schedule` debe haber al menos un día con intervalo válido. La evaluación usa fecha/hora del servidor e interpretación de la zona horaria, incluyendo sus cambios estacionales; no un desplazamiento UTC fijo.
-
-Cerrar físicamente la tienda no bloquea consultas por WhatsApp cuando el número está configurado. El texto debe aclarar que la atención y cualquier compra se confirmarán en ese canal.
-
-### 12.4. Condiciones informativas de compra
+### 12.3. Condiciones informativas de compra
 
 Texto funcional de compra: «Los precios se muestran en USD. Esta web prepara una solicitud por WhatsApp. La tienda confirmará disponibilidad, cantidad, pago y condiciones de entrega antes de la venta». No inventar políticas de devolución, garantías, plazos de reparto ni métodos de pago concretos.
 
@@ -538,7 +528,7 @@ El formulario permite editar los campos del producto, categorías múltiples, fo
 
 Al pulsar «Publicar cambios» se presenta la lista de productos incluidos y validaciones. Los borradores incompletos nunca publicados quedan fuera y se identifican explícitamente como excluidos; una edición inválida de un producto ya publicado bloquea la publicación hasta corregirla, sin despublicarlo por accidente. Un producto nuevo completo y no retirado se incluye, aunque todas sus variantes estén agotadas; su ficha existe pero no aparece en el catálogo.
 
-No se ofrecen duplicación, importación, exportación ni edición masiva. Puede eliminarse definitivamente un borrador nunca publicado y sin referencias; la acción exige confirmación. Un producto publicado se retira y no se borra físicamente desde la interfaz.
+No se ofrecen duplicación, importación, exportación ni edición masiva. Desde el editor se puede eliminar definitivamente un producto, incluso si se publicó o se retiró. La acción exige confirmación y elimina sus variantes y valoraciones. Si el producto figura en la versión congelada, hay que esperar a que termine ese intento. Las consultas públicas dejan de ofrecer el producto al eliminarlo y la siguiente publicación retira su ficha estática. Retirar sigue disponible como acción reversible.
 
 ### 13.2. Disponibilidad y retirada
 
@@ -597,7 +587,7 @@ Todas las fechas técnicas se almacenan como `timestamptz` en UTC. Todos los IDs
 | `public.product_categories` | PK compuesta `product_id, category_id`; FK a ambas tablas. |
 | `public.variants` | `id`, `product_id`, `size nullable`, `color nullable`, `position`, `is_retired` (exclusión del borrador, sin efecto operativo inmediato), revisión. Unicidad por producto y combinación normalizada, considerando iguales los `null`. |
 | `public.product_images` | `id`, `product_id`, `detail_path`, `thumb_path`, dimensiones/tamaños de ambos archivos y `position` 0–2; posición única por producto. |
-| `public.business_settings` | Una fila `id=1`; campos de la sección 12, horario JSON validado, estado y revisión. |
+| `public.business_settings` | Una fila `id=1`; campos de la sección 12 y revisión. Los campos antiguos de horario se conservan por compatibilidad. |
 | `private.product_runtime` | `product_id` PK/FK, `is_hidden boolean` inicial falso, revisión y `updated_at`. |
 | `private.variant_runtime` | `variant_id` PK/FK, `is_available boolean` inicial falso, revisión y `updated_at`. |
 | `private.catalog_releases` | `id`, `source_revision`, `snapshot jsonb`, `snapshot_hash`, `status`, `deployment_id/url`, `created_by`, fechas, error resumido, `reconcile_attempts integer`, `cron_job_id` y clave de idempotencia única. |
@@ -631,11 +621,11 @@ Implementar cuatro RPC de lectura, autorizadas para `anon` y `authenticated` per
 | `catalog_validate_cart` | Hasta 30 pares `productId,variantId,quantity`. | `releaseId`, `serverTime`, `whatsappNumber` vigente y, por línea, identidad, estado, nombre/atributos actuales, precio, subtotal; total válido. |
 | `catalog_settings` | Sin parámetros. | Configuración pública de la publicación activa, `releaseId`, `serverTime` y estado de preparación. |
 
-El listado devuelve solo miniatura y resumen; la ficha devuelve todas las fotografías. `catalog_settings` alimenta `/tienda/`, cabecera, pie y cálculo de horarios; la hora del servidor evita depender del reloj del dispositivo. La validación final del carrito devuelve el WhatsApp de la misma publicación usada para precios y nombres, y ese valor sustituye al del HTML, incluso cuando ahora es nulo. Nunca se dirige una solicitud al número antiguo de una página abierta antes de publicar. La configuración pública se vuelve a consultar al recuperar el foco. Los precios siempre son centavos. Los subtotales y sumas se calculan como `bigint` en PostgreSQL y enteros seguros en JavaScript; el máximo permitido de 30 líneas × 99 unidades no supera `Number.MAX_SAFE_INTEGER`. El resumen de puntuaciones solo incluye media y cantidad aprobadas. No devolver las filas privadas de votos.
+El listado devuelve solo miniatura y resumen; la ficha devuelve todas las fotografías. `catalog_settings` alimenta `/tienda/`, cabecera y pie. La validación final del carrito devuelve el WhatsApp de la misma publicación usada para precios y nombres, y ese valor sustituye al del HTML, incluso cuando ahora es nulo. Nunca se dirige una solicitud al número antiguo de una página abierta antes de publicar. La configuración pública se vuelve a consultar al recuperar el foco. Los precios siempre son centavos. Los subtotales y sumas se calculan como `bigint` en PostgreSQL y enteros seguros en JavaScript; el máximo permitido de 30 líneas × 99 unidades no supera `Number.MAX_SAFE_INTEGER`. El resumen de puntuaciones solo incluye media y cantidad aprobadas. No devolver las filas privadas de votos.
 
 Sin publicación activa: catálogo vacío con `setupMode=true`, no error técnico. Publicación activa inaccesible o datos inconsistentes: error técnico, no catálogo vacío fingido. Consultas de disponibilidad, validación y RPC públicas sin caché de aplicación; usar `fetch` con `cache:'no-store'` y no Service Worker.
 
-Contratos administrativos transaccionales: `admin_save_product`, `admin_save_category`, `admin_save_business`, `admin_set_variant_availability`, `admin_set_product_hidden`, `admin_moderate_rating`. Cada uno comprueba administrador y revisión esperada. El formulario de producto guarda producto, relaciones y variantes en una transacción; las subidas de archivos previas tienen compensación si la transacción falla.
+Contratos administrativos transaccionales: `admin_save_product`, `admin_save_category`, `admin_save_business`, `admin_set_variant_availability`, `admin_set_product_hidden`, `admin_delete_product`, `admin_moderate_rating`. Cada uno comprueba administrador y revisión esperada. El formulario de producto guarda producto, relaciones y variantes en una transacción; las subidas de archivos previas tienen compensación si la transacción falla.
 
 ## 15. Errores, rendimiento, SEO y compatibilidad
 
@@ -666,7 +656,7 @@ Cada ficha activa tiene título `<producto> | <tienda>`, descripción derivada d
 
 Generar `sitemap.xml` con inicio, tienda y productos disponibles al construir; no incluir admin, carrito, filtros, retirados o agotados. Una reposición posterior requiere publicar para incorporar la ficha al sitemap, aunque la aplicación ya pueda mostrarla. Fichas agotadas/retiradas en el momento de construir llevan `noindex,follow`. La siguiente publicación actualiza esas directivas al cambiar el estado.
 
-Canonical de resultados filtrados apunta a `/`; no prometer metadatos diferentes por filtro. Generar datos estructurados `Product` únicamente con nombre, descripción, imágenes y URL reales. En esta versión no generar `Offer` ni `AggregateRating` en JSON-LD para evitar declarar como actuales precio, disponibilidad o valoración operativa que pueden cambiar entre publicaciones. Datos de negocio estructurados omiten dirección exacta y horarios cuando faltan.
+Canonical de resultados filtrados apunta a `/`; no prometer metadatos diferentes por filtro. Generar datos estructurados `Product` únicamente con nombre, descripción, imágenes y URL reales. En esta versión no generar `Offer` ni `AggregateRating` en JSON-LD para evitar declarar como actuales precio, disponibilidad o valoración operativa que pueden cambiar entre publicaciones. Datos de negocio estructurados omiten la dirección exacta cuando falta.
 
 `robots.txt` identifica sitemap y excluye rutas administrativas del rastreo; además esas páginas llevan `noindex`. Robots no sustituye a la autorización. Las URLs de vistas previas de despliegue reciben `X-Robots-Tag: noindex,nofollow` mediante una regla de encabezado por hostname distinta del dominio de producción.
 
@@ -740,7 +730,7 @@ La garantía es un voto por producto e identificador de navegador. Borrar datos 
 | `admin-login` | POST; `verify_jwt=false`; alias, contraseña, Turnstile de Auth y UUID autorizado. |
 | `submit-rating` | POST; `verify_jwt=false`; validación propia, Siteverify, límites y unicidad. |
 | `publish-catalog` | POST; `verify_jwt=true`; además `auth.getUser(token)` y lista administrativa. |
-| `publication-status` | GET para consultar estado o POST para «Comprobar estado»; `verify_jwt=false` para admitir Cron. Para llamadas del panel valida manualmente `auth.getUser(token)` y la lista administrativa; Cron presenta `RECONCILE_TOKEN` en una cabecera. POST ejecuta la misma lógica de conciliación en servidor, sin devolver el secreto técnico. |
+| `publication-status` | GET para consultar estado o POST para reanudar comprobaciones; `verify_jwt=false` para admitir Cron. Para llamadas del panel valida manualmente `auth.getUser(token)` y la lista administrativa; Cron presenta `RECONCILE_TOKEN` en una cabecera. POST ejecuta la misma lógica de conciliación en servidor, sin devolver el secreto técnico. |
 | `build-snapshot` | POST; `verify_jwt=false`; secreto exclusivo `BUILD_SNAPSHOT_TOKEN`, comparado en tiempo constante. |
 | `reconcile-publication` | POST; `verify_jwt=false`; secreto distinto `RECONCILE_TOKEN`, sin acceso directo desde JavaScript público. |
 
@@ -845,7 +835,7 @@ Fuentes: [variables de compilación](https://developers.cloudflare.com/pages/con
 8. Configurar el token de Pages y probar la publicación real, su consulta de estado y la continuidad al cerrar el navegador. Un despliegue rechazado o marcado `skipped` no se considerará completado.
 9. Introducir los datos reales del negocio desde administración. Nombre, WhatsApp y mapa pueden estar vacíos durante la configuración. Los productos publicados y disponibles pueden consultarse con los placeholders y `noindex`; la falta de WhatsApp deshabilita solo el contacto, no todo el catálogo. No se inventarán datos para superar la validación.
 
-Mientras falten nombre o WhatsApp se enviará `noindex` en las páginas públicas y el sitemap no incluirá productos. La primera publicación comercial generará los metadatos definitivos. El horario de apertura de la tienda física no cierra el catálogo online.
+Mientras falten nombre o WhatsApp se enviará `noindex` en las páginas públicas y el sitemap no incluirá productos. La primera publicación comercial generará los metadatos definitivos.
 
 Fuente: [control de despliegues por rama](https://developers.cloudflare.com/pages/configuration/branch-build-controls/).
 
@@ -875,7 +865,7 @@ Fuente: [consulta del estado de despliegue](https://developers.cloudflare.com/ap
 
 ### Comprobaciones temporales y errores
 
-Al iniciar una publicación se programará un trabajo Supabase Cron cada minuto, autenticado mediante secretos de Vault. El panel consulta `publication-status` por GET cada 5 segundos mientras está visible; esa lectura no vuelve a llamar a Cloudflare ni incrementa el contador automático. «Comprobar estado» usa POST y la lógica idempotente de reconciliación. El trabajo se llama `catalog-publication-<releaseId>` y despacha desde SQL; incrementa `reconcile_attempts` antes del HTTP para contabilizar también funciones que no respondan. Continuará si se cierra administración. Tras terminar se desprogramará. Después de 60 comprobaciones automáticas sin resultado definitivo se desprogramará, marcará `needs_attention` y conservará el pendiente bloqueando otra publicación. «Comprobar estado» revisará el mismo despliegue. Solo una acción explícita «Reanudar comprobaciones» desde `needs_attention` concede otros 60 despachos y programa otra vez ese trabajo; leer el estado no reinicia el presupuesto. Nunca se inicia otro despliegue automáticamente.
+Al iniciar una publicación se programará un trabajo Supabase Cron cada minuto, autenticado mediante secretos de Vault. El panel consulta `publication-status` por GET cada 5 segundos mientras está visible; esa lectura no vuelve a llamar a Cloudflare ni incrementa el contador automático. El trabajo se llama `catalog-publication-<releaseId>` y despacha desde SQL; incrementa `reconcile_attempts` antes del HTTP para contabilizar también funciones que no respondan. Continuará si se cierra administración. Tras terminar se desprogramará. Después de 60 comprobaciones automáticas sin resultado definitivo se desprogramará, marcará `needs_attention` y conservará el pendiente bloqueando otra publicación. Solo una acción explícita «Reanudar comprobaciones» desde `needs_attention` concede otros 60 despachos y programa otra vez ese trabajo; leer el estado no reinicia el presupuesto. Nunca se inicia otro despliegue automáticamente.
 
 | Resultado | Acción obligatoria |
 |---|---|
@@ -1057,7 +1047,7 @@ Las comprobaciones de WhatsApp no deben enviar mensajes de prueba sin autorizaci
 
 Para aceptar la implementación, debe existir código ejecutable, migraciones reproducibles, scripts técnicos documentados, todas las variables identificadas, ninguna credencial en el repositorio, pruebas relevantes aprobadas y verificación de la publicación. Un listado de funcionalidades marcado como terminado sin demostrar estos resultados no constituye entrega completa.
 
-Los únicos datos de negocio que permanecen abiertos son valores de configuración: nombre/identidad comercial, descripción, dirección exacta, mapa, horario futuro, contactos y redes. También se rellenarán los identificadores reales que emitan GitHub, Cloudflare y Supabase durante el alta. No quedan a elección del implementador las reglas de variantes, precio, visibilidad, carrito, valoración, cuenta compartida o publicación.
+Los únicos datos de negocio que permanecen abiertos son valores de configuración: nombre/identidad comercial, descripción, dirección exacta, mapa, contactos y redes. También se rellenarán los identificadores reales que emitan GitHub, Cloudflare y Supabase durante el alta. No quedan a elección del implementador las reglas de variantes, precio, visibilidad, carrito, valoración, cuenta compartida o publicación.
 
 El responsable debe completar un número de WhatsApp válido antes de presentar la web como canal operativo de consultas. La configuración inicial con placeholders es un estado permitido y comprobable. La ausencia de backups, estadísticas e importación/exportación es una decisión de alcance y no una tarea pendiente.
 

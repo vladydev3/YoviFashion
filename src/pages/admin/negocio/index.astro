@@ -1,6 +1,6 @@
 ---
 import Admin from '../../../layouts/Admin.astro';
-import { businessDays, businessTextFields } from '../../../lib/contracts/business';
+import { businessTextFields } from '../../../lib/contracts/business';
 ---
 <Admin title="Negocio | Administración">
   <div class="max-w-3xl">
@@ -21,32 +21,6 @@ import { businessDays, businessTextFields } from '../../../lib/contracts/busines
             </div>
           ))}
         </section>
-        <section class="border-t border-line pt-5" aria-labelledby="horario-negocio">
-          <h2 id="horario-negocio">Horario de atención</h2>
-          <div class="mt-4">
-            <label for="estado-atencion">Estado de atención</label>
-            <select class="mt-1" id="estado-atencion" name="opening_status" aria-describedby="error-opening_status">
-              <option value="closed_temporarily">Cerrada temporalmente</option>
-              <option value="weekly_schedule">Horario semanal</option>
-            </select>
-            <p class="mt-1 text-sm text-danger empty:hidden" id="error-opening_status"></p>
-          </div>
-          <p class="mt-4 text-sm text-muted">Deja ambas horas vacías para indicar que el día está cerrado. Las horas se interpretan en La Habana.</p>
-          <div class="mt-3 divide-y divide-line">
-            {businessDays.map((day, index) => (
-              <fieldset class="grid grid-cols-2 gap-3 py-3">
-                <legend class="pt-3 font-medium">{day}</legend>
-                <label>Apertura
-                  <input class="mt-1 min-w-0" type="time" name={'opens-' + index} aria-label={'Apertura del ' + day.toLowerCase()} aria-describedby={'error-day-' + index} />
-                </label>
-                <label>Cierre
-                  <input class="mt-1 min-w-0" type="time" name={'closes-' + index} aria-label={'Cierre del ' + day.toLowerCase()} aria-describedby={'error-day-' + index} />
-                </label>
-                <p class="col-span-2 text-sm text-danger empty:hidden" id={'error-day-' + index}></p>
-              </fieldset>
-            ))}
-          </div>
-        </section>
         <p id="guardado-negocio" class="text-sm text-muted empty:hidden" role="status"></p>
         <button type="submit" class="button justify-self-start">Guardar borrador del negocio</button>
       </fieldset>
@@ -58,7 +32,7 @@ import { businessDays, businessTextFields } from '../../../lib/contracts/busines
   import { z } from 'zod';
   import { requireAdmin } from '../../../lib/admin/session';
   import { guardDraft } from '../../../lib/admin/draft-guard';
-  import { businessDays, businessDraftSchema, businessTextFields } from '../../../lib/contracts/business';
+  import { businessDraftSchema, businessTextFields } from '../../../lib/contracts/business';
 
   const form = document.querySelector<HTMLFormElement>('#negocio')!;
   const status = document.querySelector<HTMLElement>('#estado-negocio')!;
@@ -80,11 +54,6 @@ import { businessDays, businessTextFields } from '../../../lib/contracts/busines
     }
     let revision = data.revision;
     for (const { key } of businessTextFields) field(key).value = data[key] ?? '';
-    field('opening_status').value = data.opening_status;
-    for (const [index, day] of data.schedule.entries()) {
-      field('opens-' + index).value = day?.opens ?? '';
-      field('closes-' + index).value = day?.closes ?? '';
-    }
     status.textContent = '';
     form.hidden = false;
     form.addEventListener('submit', async (event) => {
@@ -95,20 +64,13 @@ import { businessDays, businessTextFields } from '../../../lib/contracts/busines
       notice.textContent = '';
       const draft = businessDraftSchema.safeParse({
         ...Object.fromEntries(businessTextFields.map(({ key }) => [key, field(key).value.trim()])),
-        opening_status: field('opening_status').value,
-        schedule: businessDays.map((_, index) => {
-          const opens = field('opens-' + index).value;
-          const closes = field('closes-' + index).value;
-          return opens || closes ? { opens, closes } : null;
-        }),
       });
       if (!draft.success) {
         let first: HTMLElement | undefined;
         for (const issue of draft.error.issues) {
-          const [key, index, time] = issue.path;
-          const day = key === 'schedule' && typeof index === 'number';
-          const message = document.getElementById('error-' + (day ? 'day-' + index : String(key)));
-          const input = field(day ? (time === 'closes' ? 'closes-' : 'opens-') + index : String(key));
+          const [key] = issue.path;
+          const message = document.getElementById('error-' + String(key));
+          const input = field(String(key));
           if (message) message.textContent = issue.message;
           if (input) {
             input.setAttribute('aria-invalid', 'true');
@@ -122,7 +84,7 @@ import { businessDays, businessTextFields } from '../../../lib/contracts/busines
       notice.textContent = 'Guardando datos del negocio…';
       fields.disabled = true;
       const result = await client.rpc('admin_save_business', {
-        p_settings: draft.data, p_expected_revision: revision,
+        p_settings: { ...draft.data, opening_status: data.opening_status, schedule: data.schedule }, p_expected_revision: revision,
       }).single();
       fields.disabled = false;
       const saved = revisionSchema.safeParse(result.data);
@@ -131,7 +93,6 @@ import { businessDays, businessTextFields } from '../../../lib/contracts/busines
           EDIT_CONFLICT: 'Este registro cambió en otra sesión. Recarga para ver la versión actual.',
           INVALID_BUSINESS_URL: 'Revisa los enlaces del negocio.',
           INVALID_WHATSAPP: 'Revisa el número de WhatsApp.',
-          INVALID_SCHEDULE: 'Revisa los intervalos del horario semanal.',
         };
         notice.textContent = messages[result.error?.message ?? ''] ?? 'No pudimos guardar los datos del negocio.';
         return;

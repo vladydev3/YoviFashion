@@ -92,6 +92,12 @@ const { edit = false } = Astro.props;
         </li>
       </template>
     </fieldset>
+    {!edit && <div id="disponibilidad-inicial" class="border-t border-line pt-4">
+      <label class="flex min-h-11 items-center gap-2" for="producto-disponible">
+        <input id="producto-disponible" type="checkbox" /> Producto disponible
+      </label>
+      <p class="text-sm text-muted">La disponibilidad se guardará junto con el producto.</p>
+    </div>}
     <div class="fixed inset-x-0 bottom-0 z-20 grid gap-2 border-t border-line bg-white px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:static sm:border-0 sm:p-0">
       <p id="estado-guardado" class="max-h-[25dvh] overflow-y-auto text-sm text-muted empty:hidden" role="status"></p>
       <div class="flex flex-wrap items-center gap-2">
@@ -101,8 +107,8 @@ const { edit = false } = Astro.props;
     </div>
   </form>
   <section id="disponibilidad" class="mt-8 rounded-xl border border-line p-5 sm:p-8" hidden>
-    <h2>Disponibilidad de variantes</h2>
-    <p class="mt-2 text-sm text-muted">Los cambios de disponibilidad se guardan al pulsar el botón de cada variante.</p>
+    <h2 data-runtime-title>Disponibilidad de variantes</h2>
+    <p class="mt-2 text-sm text-muted" data-runtime-help>Los cambios de disponibilidad se guardan al pulsar el botón de cada variante.</p>
     <ul class="mt-3 divide-y divide-line"></ul>
     <p class="mt-2 text-sm text-muted empty:hidden" id="estado-disponibilidad" role="status"></p>
     <template>
@@ -112,8 +118,8 @@ const { edit = false } = Astro.props;
       </li>
     </template>
   </section>
-  <section class="mt-8 flex flex-wrap items-center gap-3" id="borrar-borrador" hidden>
-    <button type="button" class="button-secondary text-danger">Eliminar borrador</button>
+  <section class="mt-8 flex flex-wrap items-center gap-3" id="eliminar-producto" hidden>
+    <button type="button" class="button-secondary text-danger">Eliminar producto</button>
     <p class="text-sm text-muted empty:hidden" role="status"></p>
   </section>
 </div>
@@ -142,6 +148,8 @@ const { edit = false } = Astro.props;
   const saveStatus = document.querySelector<HTMLElement>('#estado-guardado')!;
   const categories = document.querySelector<HTMLElement>('#opciones-categorias')!;
   const submit = form.querySelector<HTMLButtonElement>('button[type=submit]')!;
+  const deleteSection = document.querySelector<HTMLElement>('#eliminar-producto')!;
+  const deleteButton = deleteSection.querySelector<HTMLButtonElement>('button')!;
   const edit = form.dataset.edit === 'true';
   const name = document.querySelector<HTMLInputElement>('#nombre')!;
   const description = document.querySelector<HTMLTextAreaElement>('#descripcion')!;
@@ -149,6 +157,9 @@ const { edit = false } = Astro.props;
   const price = document.querySelector<HTMLInputElement>('#precio')!;
   const savedDraftSchema = z.object({ id: z.uuid(), revision: z.number().int().positive() });
   const variantFields = document.querySelector<HTMLFieldSetElement>('#variantes')!;
+  const variantMode = document.querySelector<HTMLSelectElement>('#modo-variante')!;
+  const initialAvailability = document.querySelector<HTMLInputElement>('#producto-disponible');
+  const initialAvailabilitySection = document.querySelector<HTMLElement>('#disponibilidad-inicial');
   const photoFields = document.querySelector<HTMLFieldSetElement>('#fotografias')!;
   const runtimeSection = document.querySelector<HTMLElement>('#disponibilidad')!;
   const runtimeStatus = document.querySelector<HTMLElement>('#estado-disponibilidad')!;
@@ -163,6 +174,15 @@ const { edit = false } = Astro.props;
   let editCount = 0;
   let productId: string | null = null;
   let revision: number | null = null;
+  let savedVariantMode: string | null = null;
+  let runtimeLoaded = false;
+
+  function syncRuntimeVisibility() {
+    if (initialAvailabilitySection) initialAvailabilitySection.hidden = variantMode.value !== 'none';
+    runtimeSection.hidden = !runtimeLoaded || ((variantMode.value === 'none' || savedVariantMode === 'none')
+      && variantMode.value !== savedVariantMode);
+  }
+  variantMode.addEventListener('change', syncRuntimeVisibility);
 
   window.addEventListener('beforeunload', (event) => {
     if (dirty) event.preventDefault();
@@ -195,14 +215,23 @@ const { edit = false } = Astro.props;
       const rowTemplate = runtimeSection.querySelector<HTMLTemplateElement>('template')!;
       if (error || !snapshot.success) {
         runtimeStatus.textContent = 'No pudimos consultar la disponibilidad. Recarga la página para reintentar.';
-        runtimeSection.hidden = false;
+        runtimeLoaded = true;
+        syncRuntimeVisibility();
         return [];
       }
       list.replaceChildren();
-      for (const variant of snapshot.data.variants) {
+      const withoutAttributes = savedVariantMode === 'none';
+      runtimeSection.querySelector<HTMLElement>('[data-runtime-title]')!.textContent = withoutAttributes
+        ? 'Disponibilidad del producto' : 'Disponibilidad de variantes';
+      runtimeSection.querySelector<HTMLElement>('[data-runtime-help]')!.textContent = withoutAttributes
+        ? 'Los cambios de disponibilidad se guardan al pulsar el botón.'
+        : 'Los cambios de disponibilidad se guardan al pulsar el botón de cada variante.';
+      const visibleVariants = withoutAttributes ? snapshot.data.variants.filter((variant) => !variant.retired && !variant.size && !variant.color)
+        : snapshot.data.variants;
+      for (const variant of visibleVariants) {
         const row = rowTemplate.content.firstElementChild!.cloneNode(true) as HTMLLIElement;
         const button = row.querySelector<HTMLButtonElement>('button')!;
-        const combination = [variant.size, variant.color].filter(Boolean).join(' · ') || 'Sin atributos';
+        const combination = withoutAttributes ? 'Producto' : [variant.size, variant.color].filter(Boolean).join(' · ') || 'Sin atributos';
         row.querySelector('[data-combination]')!.textContent = combination;
         const renderState = () => {
           row.querySelector('[data-availability]')!.textContent = (variant.available ? 'Disponible' : 'Agotada')
@@ -229,8 +258,9 @@ const { edit = false } = Astro.props;
         });
         list.append(row);
       }
-      runtimeStatus.textContent = snapshot.data.variants.length ? '' : 'Guarda una combinación para asignarle disponibilidad.';
-      runtimeSection.hidden = false;
+      runtimeStatus.textContent = visibleVariants.length ? '' : 'Guarda una combinación para asignarle disponibilidad.';
+      runtimeLoaded = true;
+      syncRuntimeVisibility();
       return snapshot.data.variants;
     }
     status.textContent = 'Cargando formulario…';
@@ -249,7 +279,7 @@ const { edit = false } = Astro.props;
       .order('name')
       .abortSignal(AbortSignal.timeout(10_000));
     const productRequest = productId ? client.from('products')
-      .select('name,description,gender,price_cents,revision,variant_mode,ever_published,product_categories(category_id),variants(size,color,position,is_retired),product_images(id,position,detail_width,detail_height,detail_bytes,thumb_width,thumb_height,thumb_bytes)')
+      .select('name,description,gender,price_cents,revision,variant_mode,product_categories(category_id),variants(size,color,position,is_retired),product_images(id,position,detail_width,detail_height,detail_bytes,thumb_width,thumb_height,thumb_bytes)')
       .eq('id', productId)
       .abortSignal(AbortSignal.timeout(10_000))
       .maybeSingle() : null;
@@ -288,31 +318,32 @@ const { edit = false } = Astro.props;
       gender.value = saved.gender;
       price.value = saved.price_cents === null ? '' : (saved.price_cents / 100).toFixed(2).replace('.', ',');
       revision = saved.revision;
+      savedVariantMode = saved.variant_mode;
       variants.set(saved.variant_mode, saved.variants.filter((variant) => !variant.is_retired).sort((a, b) => a.position - b.position));
       photos.set(saved.product_images.sort((a, b) => a.position - b.position), imageUrl);
       void refreshRuntime();
-      if (!saved.ever_published) {
-        const deleteSection = document.querySelector<HTMLElement>('#borrar-borrador')!;
-        const deleteButton = deleteSection.querySelector<HTMLButtonElement>('button')!;
-        const deleteStatus = deleteSection.querySelector<HTMLElement>('p')!;
-        deleteSection.hidden = false;
-        deleteButton.addEventListener('click', async () => {
-          if (!window.confirm('¿Eliminar este borrador definitivamente?')) return;
-          deleteButton.disabled = true;
-          const result = await client.rpc('admin_delete_draft', { p_product_id: productId, p_expected_revision: revision });
-          if (result.error) {
-            deleteStatus.textContent = result.error.message === 'EDIT_CONFLICT' ? conflict
-              : result.error.message === 'PRODUCT_IN_PENDING_PUBLICATION'
-                ? 'Este producto está incluido en la versión congelada. Espera a que termine la publicación.'
-                : result.error.message === 'PUBLISHED_PRODUCT' ? 'El producto ya se publicó. Puedes retirarlo desde el panel.'
-                  : 'No pudimos eliminar el borrador.';
-            deleteButton.disabled = false;
-            return;
-          }
-          dirty = false;
-          location.replace('/admin/');
-        });
-      }
+      const deleteStatus = deleteSection.querySelector<HTMLElement>('p')!;
+      deleteSection.hidden = false;
+      deleteButton.addEventListener('click', async () => {
+        if (submit.disabled || deleteButton.disabled) return;
+        if (!window.confirm('¿Eliminar este producto definitivamente? Se eliminarán sus variantes y valoraciones. Esta acción es irreversible.')) return;
+        deleteButton.disabled = true;
+        deleteStatus.textContent = 'Eliminando producto…';
+        const { error } = await client.rpc('admin_delete_product', { p_product_id: productId, p_expected_revision: revision })
+          .abortSignal(AbortSignal.timeout(10_000));
+        if (error) {
+          const messages: Record<string, string> = {
+            EDIT_CONFLICT: conflict,
+            PRODUCT_IN_PENDING_PUBLICATION: 'Este producto está incluido en la versión congelada. Espera a que termine la publicación.',
+            CATALOG_BUSY: 'El catálogo se está actualizando. Espera un momento y vuelve a intentarlo.',
+          };
+          deleteStatus.textContent = messages[error.message] ?? 'No pudimos confirmar la eliminación. Recarga para comprobar si se aplicó.';
+          deleteButton.disabled = false;
+          return;
+        }
+        dirty = false;
+        location.replace('/admin/?eliminado=1');
+      });
       if (new URLSearchParams(location.search).get('guardado') === '1') {
         saveStatus.textContent = 'Borrador guardado.';
         history.replaceState(null, '', '/admin/productos/editar/?id=' + encodeURIComponent(productId!));
@@ -324,7 +355,7 @@ const { edit = false } = Astro.props;
 
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
-      if (submit.disabled) return;
+      if (submit.disabled || deleteButton.disabled) return;
       if (photos.checking) {
         saveStatus.textContent = 'Espera a que termine la comprobación de las fotos.';
         return;
@@ -363,6 +394,7 @@ const { edit = false } = Astro.props;
       }
 
       submit.disabled = variantFields.disabled = photoFields.disabled = true;
+      if (initialAvailability) initialAvailability.disabled = true;
       saveStatus.textContent = 'Guardando borrador…';
       const draft = parsed.data;
       const savedEditCount = editCount;
@@ -384,6 +416,7 @@ const { edit = false } = Astro.props;
         if (error || !created.success) {
           saveStatus.textContent = 'No pudimos confirmar la creación del borrador. Revisa el listado antes de volver a intentarlo.';
           submit.disabled = variantFields.disabled = photoFields.disabled = false;
+          if (initialAvailability) initialAvailability.disabled = false;
           return;
         }
         productId = created.data.id;
@@ -402,6 +435,7 @@ const { edit = false } = Astro.props;
         saveStatus.textContent = (error instanceof Error ? error.message : 'No pudimos preparar las fotografías.')
           + (!edit && productId ? ' El borrador se creó sin estas fotografías; vuelve a guardar para reintentarlo.' : '') + cleanup;
         submit.disabled = variantFields.disabled = photoFields.disabled = false;
+        if (initialAvailability) initialAvailability.disabled = false;
         return;
       }
       const { data, error } = await client.rpc('admin_save_product', {
@@ -421,17 +455,38 @@ const { edit = false } = Astro.props;
         saveStatus.textContent = (errors[error?.message ?? ''] ?? 'No pudimos confirmar el guardado. Recarga para comprobar si se aplicó.')
           + (!edit && productId ? ' El borrador ya fue creado.' : '') + cleanup;
         submit.disabled = variantFields.disabled = photoFields.disabled = false;
+        if (initialAvailability) initialAvailability.disabled = false;
         return;
       }
+      productId = saved.data.id;
+      revision = saved.data.revision;
+      if (initialAvailability && combinations.data.mode === 'none') {
+        const operations = await client.rpc('admin_product_operations', { p_product_id: productId })
+          .abortSignal(AbortSignal.timeout(10_000));
+        const state = runtimeSchema.safeParse(operations.data);
+        const variant = state.success ? state.data.variants.find((item) => !item.retired && !item.size && !item.color) : undefined;
+        const result = !operations.error && variant && variant.available !== initialAvailability.checked
+          ? await client.rpc('admin_set_variant_availability', { p_variant_id: variant.id, p_available: initialAvailability.checked, p_expected_revision: variant.revision })
+            .abortSignal(AbortSignal.timeout(10_000)) : null;
+        if (operations.error || !variant || result?.error) {
+          submit.disabled = variantFields.disabled = photoFields.disabled = false;
+          initialAvailability.disabled = false;
+          dirty = true;
+          saveStatus.textContent = 'El borrador se guardó, pero no pudimos confirmar su disponibilidad. Vuelve a guardar para reintentar.';
+          return;
+        }
+      }
       submit.disabled = variantFields.disabled = photoFields.disabled = false;
+      if (initialAvailability) initialAvailability.disabled = false;
 
       dirty = editCount !== savedEditCount;
       if (!edit && !dirty) {
         location.replace('/admin/productos/editar/?' + new URLSearchParams({ id: saved.data.id, guardado: '1' }));
         return;
       }
-      productId = saved.data.id;
-      revision = saved.data.revision;
+      savedVariantMode = combinations.data.mode;
+      runtimeLoaded = false;
+      syncRuntimeVisibility();
       if (images) photos.set(images, imageUrl);
       void refreshRuntime();
       saveStatus.textContent = dirty ? 'Borrador guardado. Tienes cambios sin guardar.' : 'Borrador guardado.';

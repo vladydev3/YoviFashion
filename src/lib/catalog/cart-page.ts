@@ -9,12 +9,25 @@ const retry = byId<HTMLButtonElement>('cart-retry');
 const accept = byId<HTMLButtonElement>('cart-accept');
 const whatsapp = byId<HTMLButtonElement>('cart-whatsapp');
 const copy = byId<HTMLButtonElement>('cart-copy');
+const manual = byId('cart-manual');
+const field = byId<HTMLTextAreaElement>('cart-message');
 let checked: ValidatedCart | null = null;
 let sequence = 0;
 let busy = false;
+let longPreview = false;
 
 function changes(result: ValidatedCart, items: CartItem[]) {
   return result.items.some((line, i) => line.available && line.priceCents !== items[i].lastSeenPriceCents);
+}
+function validatedMessage(result: ValidatedCart) {
+  return cartMessage(result.items.map((line) => ({
+    ...line, name: line.name!, priceCents: line.priceCents!, subtotalCents: line.subtotalCents!,
+  })));
+}
+function hidePreview() {
+  longPreview = false;
+  manual.hidden = true;
+  whatsapp.textContent = 'Consultar por WhatsApp';
 }
 function element(tag: string, text: string, className = '') {
   const node = document.createElement(tag); node.textContent = text; node.className = className; return node;
@@ -74,24 +87,27 @@ function render() {
 async function refresh() {
   const request = ++sequence;
   const items = cartState().cart.items;
-  checked = null; retry.hidden = true; byId('cart-manual').hidden = true;
-  whatsapp.textContent = 'Consultar por WhatsApp';
-  delete whatsapp.dataset.ready;
+  checked = null; retry.hidden = true;
+  if (!longPreview || !items.length) hidePreview();
   if (!items.length) { status.textContent = ''; render(); return; }
   status.textContent = 'Comprobando el catálogo…'; render();
   try {
     const result = await validateCart(items.map(({ productId, variantId, quantity }) => ({ productId, variantId, quantity })));
     if (request !== sequence) return;
     checked = result;
-    status.textContent = changes(result, items) ? 'Los precios han cambiado. Revisa y acepta los precios actualizados.'
-      : result.items.some((line) => !line.available) ? 'Hay productos que ya no están disponibles.' : 'Disponibilidad comprobada. No se reservan productos.';
+    const changed = changes(result, items);
+    const unavailable = result.items.some((line) => !line.available);
+    if (longPreview && (changed || unavailable || !result.whatsappNumber || field.value !== validatedMessage(result))) hidePreview();
+    status.textContent = changed ? 'Los precios han cambiado. Revisa y acepta los precios actualizados.'
+      : unavailable ? 'Hay productos que ya no están disponibles.' : 'Disponibilidad comprobada. No se reservan productos.';
   } catch {
     if (request !== sequence) return;
+    hidePreview();
     status.textContent = 'No pudimos comprobar el catálogo. Inténtalo de nuevo.'; retry.hidden = false;
   }
   render();
 }
-window.addEventListener('cart-change', () => { void refresh(); });
+window.addEventListener('cart-change', () => { hidePreview(); void refresh(); });
 retry.addEventListener('click', () => { void refresh(); });
 byId('cart-clear').addEventListener('click', () => {
   if (window.confirm('¿Vaciar el carrito?')) saveCart([]);
@@ -116,16 +132,20 @@ async function prepare(action: 'copy' | 'whatsapp') {
     if (request !== sequence) return;
     checked = result;
     if (changes(result, items) || result.items.some((line) => !line.available)) {
+      hidePreview();
       status.textContent = changes(result, items) ? 'Los precios han cambiado. Revisa y acepta los precios actualizados.' : 'Hay productos que ya no están disponibles.';
       return;
     }
-    const message = cartMessage(result.items.map((line) => ({ ...line, name: line.name!, priceCents: line.priceCents!, subtotalCents: line.subtotalCents! })));
-    const field = byId<HTMLTextAreaElement>('cart-message');
+    const message = validatedMessage(result);
+    if (longPreview && (!result.whatsappNumber || field.value !== message)) hidePreview();
     field.value = message;
     if (action === 'copy') {
-      try { await navigator.clipboard.writeText(message); status.textContent = 'Listado copiado.'; }
-      catch {
-        byId('cart-manual').hidden = false;
+      try {
+        await navigator.clipboard.writeText(message);
+        if (request === sequence) status.textContent = 'Listado copiado.';
+      } catch {
+        if (request !== sequence) return;
+        manual.hidden = false;
         byId('cart-manual-help').textContent = 'Selecciona el texto y cópialo manualmente.';
         field.focus(); field.select();
       }
@@ -134,18 +154,22 @@ async function prepare(action: 'copy' | 'whatsapp') {
     } else {
       const base = 'https://wa.me/' + result.whatsappNumber;
       const url = base + '?text=' + encodeURIComponent(message);
-      if (url.length > 1800) {
-        byId('cart-manual').hidden = false;
+      if (url.length <= 1800) {
+        hidePreview();
+        location.assign(url);
+      } else if (longPreview) {
+        location.assign(base);
+      } else {
+        longPreview = true;
+        manual.hidden = false;
         byId('cart-manual-help').textContent = 'El listado es largo. Cópialo completo y pégalo en WhatsApp.';
         status.textContent = 'Copia el listado completo antes de abrir WhatsApp.';
         whatsapp.textContent = 'Abrir WhatsApp';
-        whatsapp.dataset.long = 'true';
-      } else { location.assign(url); }
-      if (url.length > 1800 && whatsapp.dataset.ready === 'true') location.assign(base);
-      else if (url.length > 1800) whatsapp.dataset.ready = 'true';
+      }
     }
   } catch {
     if (request !== sequence) return;
+    hidePreview();
     checked = null; status.textContent = 'No pudimos comprobar el catálogo. Inténtalo de nuevo.'; retry.hidden = false;
   } finally { busy = false; render(); }
 }

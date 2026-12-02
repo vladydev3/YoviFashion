@@ -29,7 +29,6 @@ describe('Variantes de borrador', () => {
 const settings = {
   name: '', description: '', address: '', phone: '', email: '', whatsapp_number: '', map_embed_url: '',
   map_directions_url: '', instagram_url: '', facebook_url: '', tiktok_url: '',
-  opening_status: 'closed_temporarily', schedule: Array.from({ length: 7 }, () => null),
 };
 
 describe('Borrador del negocio', () => {
@@ -50,13 +49,10 @@ describe('Borrador del negocio', () => {
     expect(businessDraftSchema.safeParse({ ...settings, [field]: value }).success).toBe(false);
   });
 
-  test('permite enlaces de mapas admitidos y exige un intervalo completo', () => {
+  test('permite enlaces de mapas admitidos', () => {
     expect(businessDraftSchema.safeParse({
       ...settings, map_embed_url: 'https://www.google.com/maps/embed?pb=!1m2', map_directions_url: 'https://maps.app.goo.gl/demo',
     }).success).toBe(true);
-    const schedule = [{ opens: '19:00', closes: '08:00' }, ...settings.schedule.slice(1)];
-    expect(businessDraftSchema.safeParse({ ...settings, opening_status: 'weekly_schedule', schedule }).success).toBe(false);
-    expect(businessDraftSchema.safeParse({ ...settings, opening_status: 'weekly_schedule' }).success).toBe(false);
   });
 });
 

@@ -56,9 +56,10 @@ export function addItem(items: CartItem[], item: CartItem): { items: CartItem[];
 }
 
 export function cartMessage(items: { name: string; size: string | null; color: string | null; quantity: number; priceCents: number; subtotalCents: number }[]) {
-  return items.map((item) => [
+  const lines = items.map((item) => [
     'Producto: ' + item.name, item.size === null ? null : 'Talla: ' + item.size,
     item.color === null ? null : 'Color: ' + item.color, 'Cantidad: ' + item.quantity,
     'Precio unitario: ' + formatPrice(item.priceCents), 'Subtotal: ' + formatPrice(item.subtotalCents),
-  ].filter((line) => line !== null).join('\n')).join('\n\n');
+  ].filter((line) => line !== null).join('\n'));
+  return ['Pedido de YoviFashion', ...lines].join('\n\n');
 }

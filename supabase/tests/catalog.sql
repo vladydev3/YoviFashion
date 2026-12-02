@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(38);
+select plan(52);
 
 update private.site_state set active_release_id = null;
 set local role anon;
@@ -118,6 +118,49 @@ update private.variant_runtime set is_available = false where variant_id = (sele
 select is(catalog_list(p_search => 'coral')->>'total', '0', 'agotar la última variante se refleja sin publicar');
 update private.variant_runtime set is_available = true where variant_id = (select second_id from catalog_fixture where n = 1);
 select is(catalog_product('catalog-tap-1')#>>'{product,variants,1,available}', 'true', 'reponer una variante recupera la ficha sin publicar');
+
+delete from private.admin_account;
+insert into auth.users (id, email) values ('84ffdc28-c81d-40fb-9694-6c14dce15701', 'eliminar-pruebas@example.test');
+insert into private.admin_account (user_id) values ('84ffdc28-c81d-40fb-9694-6c14dce15701');
+update public.products set ever_published = true where id = (select product_id from catalog_fixture where n = 1);
+insert into public.product_images (id, product_id, position, detail_path, thumb_path, detail_width, detail_height,
+  detail_bytes, thumb_width, thumb_height, thumb_bytes)
+select second_id, product_id, 0, product_id || '/' || second_id || '/detail.webp',
+  product_id || '/' || second_id || '/thumb.webp', 300, 300, 100, 120, 120, 100
+from catalog_fixture where n = 1;
+select ok(not has_function_privilege('anon', 'public.admin_delete_product(uuid,bigint)', 'EXECUTE'), 'el público no puede eliminar');
+set local role authenticated;
+set local request.jwt.claim.sub = '84ffdc28-c81d-40fb-9694-6c14dce15702';
+select throws_ok($$select admin_delete_product(gen_random_uuid(), 1)$$,
+  '42501', 'FORBIDDEN', 'un usuario autenticado sin acceso no puede eliminar');
+set local request.jwt.claim.sub = '84ffdc28-c81d-40fb-9694-6c14dce15701';
+create temp table deletion_fixture as select id from products where slug in ('catalog-tap-1', 'catalog-tap-30');
+select throws_ok($$select admin_delete_product((select id from products where slug = 'catalog-tap-1'), 2)$$,
+  'PT409', 'EDIT_CONFLICT', 'una revisión obsoleta no elimina el producto');
+select throws_ok($$select admin_delete_draft((select id from products where slug = 'catalog-tap-1'), 1)$$,
+  '22023', 'PUBLISHED_PRODUCT', 'la operación anterior sigue limitada a borradores');
+select lives_ok($$select admin_delete_product((select id from products where slug = 'catalog-tap-1'), 1)$$,
+  'se elimina un producto de la versión activa');
+select lives_ok($$select admin_delete_product((select id from products where slug = 'catalog-tap-30'), 1)$$,
+  'también se puede eliminar un borrador');
+select is((select count(*) from products where id in (select id from deletion_fixture)), 0::bigint, 'los productos desaparecen del panel');
+reset role;
+select is((select count(*) from private.ratings where product_id = (select product_id from catalog_fixture where n = 1)),
+  0::bigint, 'se eliminan las valoraciones del producto');
+set constraints queue_removed_product_image immediate;
+select is((select count(*) from private.product_image_cleanup entry join catalog_fixture fixture
+  on entry.path like fixture.product_id || '/' || fixture.second_id || '/%' where fixture.n = 1),
+  2::bigint, 'se registran ambas versiones de la foto para limpieza');
+select ok(not exists (select from unnest(local_claim_image_cleanup()) path join catalog_fixture fixture
+  on path like fixture.product_id || '/' || fixture.second_id || '/%' where fixture.n = 1),
+  'la publicación activa sigue protegiendo las fotos del producto eliminado');
+set local role anon;
+select is(catalog_list()->>'total', '25', 'el catálogo omite el producto eliminado y mantiene los demás');
+select is(catalog_product('catalog-tap-1')->>'code', 'NOT_AVAILABLE', 'la ficha congelada queda indisponible');
+select is(catalog_validate_cart(current_setting('test.cart')::jsonb)#>>'{items,0,available}', 'false', 'el carrito rechaza la variante eliminada');
+select is(catalog_local_visibility()->'productIds' ? (current_setting('test.cart')::jsonb#>>'{0,productId}'),
+  false, 'las rutas en desarrollo dejan de considerar visible el producto eliminado');
+reset role;
 
 select * from finish();
 rollback;
