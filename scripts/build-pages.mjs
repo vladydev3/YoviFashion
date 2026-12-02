@@ -23,7 +23,7 @@ if (process.env.BOOTSTRAP_MODE === 'true') {
   if (!response.ok || state?.setupMode !== true || state?.releaseId !== null) {
     fail('Bootstrap solo está permitido cuando la consulta confirma que no hay una publicación activa.');
   }
-  const env = { ...process.env };
+  const env = { ...process.env, CATALOG_PAGES_BUILD: 'validated' };
   delete env.LOCAL_CATALOG_SNAPSHOT;
   const result = spawnSync(process.execPath, [resolve('node_modules/astro/bin/astro.mjs'), 'build'], { stdio: 'inherit', env });
   if (result.error || result.status !== 0) fail('Astro no pudo generar el bootstrap.');
@@ -68,7 +68,7 @@ const temp = await mkdtemp(join(root, 'build-'));
 try {
   const snapshotPath = join(temp, 'snapshot.json');
   await writeFile(snapshotPath, JSON.stringify(envelope), { flag: 'wx' });
-  const env = { ...process.env, LOCAL_CATALOG_SNAPSHOT: snapshotPath };
+  const env = { ...process.env, LOCAL_CATALOG_SNAPSHOT: snapshotPath, CATALOG_PAGES_BUILD: 'validated' };
   delete env.BUILD_SNAPSHOT_TOKEN;
   delete env.APP_SUPABASE_SECRET_KEY;
   delete env.SUPABASE_SERVICE_ROLE_KEY;

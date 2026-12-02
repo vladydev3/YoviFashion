@@ -26,7 +26,8 @@ export default defineConfig({
     name: 'require-publication-snapshot',
     hooks: {
       'astro:config:setup': ({ command }) => {
-        if (command === 'build' && (process.env.CF_PAGES || !process.argv.includes('local-preview'))) {
+        if (command === 'build' && !(process.env.CF_PAGES === '1' && process.env.CF_PAGES_BRANCH === 'main' && process.env.CATALOG_PAGES_BUILD === 'validated')
+          && (process.env.CF_PAGES || !process.argv.includes('local-preview'))) {
           throw new Error('La compilación de producción requiere el flujo de publicación y un snapshot autorizado. Para desarrollo, utiliza npm run build:local.');
         }
       },
