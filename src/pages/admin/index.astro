@@ -6,7 +6,7 @@ import Publication from '../../components/Publication.astro';
   <h1>Productos</h1>
   <p id="estado-productos" class="mt-5 text-muted empty:hidden" role="status">Comprobando el acceso…</p>
   <div id="productos" class="mt-4 sm:mt-8" hidden>
-    <div class="flex flex-wrap items-end justify-between gap-4 pb-5">
+    <div class="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-5">
       <form class="grid w-full items-end gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] lg:w-auto lg:flex-1" method="get">
         <div class="min-w-0">
           <label class="block" for="q">Buscar por nombre</label>
@@ -30,7 +30,7 @@ import Publication from '../../components/Publication.astro';
         <button class="button-secondary" id="publicar-cambios" type="button" hidden disabled>Publicar cambios</button>
       </div>
     </div>
-    <ul id="borradores" class="grid gap-3"></ul>
+    <ul id="borradores" class="mt-4 grid gap-3"></ul>
     <nav id="paginacion" class="mt-6 flex flex-wrap items-center gap-3" aria-label="Paginación de productos" hidden>
       <a class="button-secondary" id="anterior" hidden>Anterior</a>
       <span class="text-sm text-muted" id="numero-pagina"></span>
@@ -39,13 +39,13 @@ import Publication from '../../components/Publication.astro';
     <Publication />
   </div>
   <template id="fila-producto">
-    <li class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-xl border border-line p-3 sm:p-4">
+    <li class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-xl border border-line bg-white p-4">
       <div class="flex min-w-0 items-center gap-3">
         <img class="h-[70px] w-14 shrink-0 rounded-lg bg-surface object-contain" width="56" height="70" alt="" loading="lazy" hidden />
         <div class="min-w-0">
           <p class="font-semibold wrap-anywhere" data-name></p>
           <p class="mt-1 text-sm text-muted" data-summary></p>
-          <p class="text-sm text-muted" data-available></p>
+          <p class="mt-1 text-sm text-muted" data-available></p>
           <p class="text-sm font-medium text-action empty:hidden" data-pending></p>
         </div>
       </div>

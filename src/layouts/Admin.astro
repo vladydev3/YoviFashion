@@ -6,9 +6,9 @@ const path = Astro.url.pathname;
 const sections = [['/admin/', 'Productos'], ['/admin/categorias/', 'Categorías'], ['/admin/negocio/', 'Negocio']];
 ---
 <Base title={title} admin>
-  <header class="border-b border-line">
+  <header class="border-b border-line bg-surface">
     <div class="container-content flex min-h-[72px] flex-wrap items-center justify-between gap-2 py-3">
-      <a class="flex min-h-11 items-center gap-2.5 font-semibold tracking-tight" href={login ? '/' : '/admin/'}>
+      <a class="flex min-h-11 items-center gap-3 font-semibold" href={login ? '/' : '/admin/'}>
         <img src="/favicon.svg" alt="" width="36" height="36" />
         {login ? 'Catálogo de la tienda' : 'Administración'}
       </a>

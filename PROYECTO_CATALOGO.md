@@ -8,6 +8,8 @@
 
 **Última revisión del estado:** 30 de noviembre de 2026.
 
+**Actualización del 2 de diciembre de 2026:** se retiraron las valoraciones del alcance y de la implementación. Las referencias a valoraciones que siguen reflejan decisiones históricas y ya no están vigentes. La tabla privada existente se conserva para no borrar datos.
+
 ## Índice
 
 - [0. Seguimiento de implementación](#0-seguimiento-de-implementación)
@@ -43,7 +45,7 @@
 | Fotografías | Implementado | Carga de hasta tres fotos, optimización WebP, portada, reordenación y limpieza de archivos sin referencias. Queda comprobar la carga desde un móvil real y la recuperación ante el fallo de una de las dos subidas. |
 | Publicación local | Implementado | El panel revisa los borradores y congela una versión. `npm run snapshot:local` valida el hash, genera y comprueba las fichas y el manifiesto, activa la versión y procesa la limpieza. `npm run preview` sirve el resultado. |
 | Catálogo público y fichas | Implementado | Tarjetas, búsqueda, filtros, ordenación, paginación, fichas con galería, variantes, cantidad y adición al carrito con revalidación. Falta comprobar el recorrido completo en dispositivo real. |
-| Información pública del negocio | Parcial | El panel guarda los datos como borrador. La vista publicada muestra nombre, descripción, dirección, enlace de ubicación y contactos. Faltan el mapa bajo demanda, los contactos en el pie y el refresco de configuración pública al recuperar el foco. |
+| Información pública del negocio | Parcial | El panel guarda los datos como borrador. La vista publicada muestra nombre, descripción, dirección, mapa bajo demanda, enlace de ubicación y contactos. Faltan los contactos en el pie y el refresco de configuración pública al recuperar el foco. |
 | Carrito y WhatsApp | Implementado | Persistencia local, contador, edición de cantidades, validación de disponibilidad y precios, aceptación de cambios, mensaje y alternativas de copia y apertura. La migración y las pruebas SQL se ejecutaron en Supabase local; queda comprobar el recorrido completo y WhatsApp en dispositivos reales. |
 | Valoraciones | Parcial | La base de datos guarda la estructura de puntuaciones y agrega las aprobadas. Catálogo y fichas muestran el resultado y permiten ordenar por valoración. Faltan el envío de estrellas, Turnstile para valoraciones, los límites y la cola de moderación. |
 | SEO | Parcial | El build local genera metadatos y, con origen canónico, sitemap y etiquetas sociales. Falta condicionar la indexación y la inclusión de fichas en el sitemap a que estén configurados el nombre comercial y WhatsApp. |
@@ -101,7 +103,7 @@ El historial del código fuente y las versiones de despliegue que mantenga el pr
 | D04 | Género: Hombre, Mujer o Unisex. | «Infantil» es una segmentación de edad, no un género; puede expresarse con categorías o descripción. |
 | D05 | Un producto sin talla/color tiene una variante técnica con ambos atributos ausentes. | Los perfumes y algunos accesorios no deben exigir atributos artificiales. |
 | D06 | Orden inicial por precio ascendente; 24 productos por página. | Completa las tres ordenaciones solicitadas sin añadir novedades. |
-| D07 | Diseño neutro provisional, claro, definido en la sección 5. | La marca todavía no está definida. |
+| D07 | Paleta cálida para el sitio público y tema neutro para administración, definidos en la sección 5. | La tienda y la administración tienen necesidades visuales distintas. |
 | D08 | Conservar aprobación previa de las puntuaciones. | La respuesta 19-A eligió visitantes con protección y revisión previa; la respuesta 20 restringe su contenido a estrellas. Se añade únicamente la cola mínima necesaria, aunque no se repitiera en la enumeración administrativa de la respuesta 22. |
 | D09 | Alias administrativo inicial `admin`; identidad interna de Supabase oculta detrás del alias. | Respeta el acceso por nombre de usuario sin sustituirlo por un formulario de correo. |
 
@@ -168,16 +170,21 @@ Navegación pública: nombre de la tienda con enlace a `/`, «La tienda» y «Ca
 
 ## 5. Diseño y comportamiento adaptable
 
-### 5.1. Sistema visual provisional
+### 5.1. Sistema visual
+
+| Color del sitio público | Uso |
+|---|---|
+| Negro carbón `#171717` | Texto, cabecera, pie y botones principales. |
+| Blanco cálido `#FAF8F5` | Fondo general, campos y texto sobre carbón y burdeos. |
+| Beige arena `#D8C7B5` | Paneles, fondos de fotografía y selección de navegación. |
+| Bronce `#806548` | Foco de teclado, bordes de controles y distintivo de la tienda. |
+| Burdeos `#731F36` | Precios y totales destacados, enlaces, contador del carrito y navegación activa. |
+
+La regla 60-30-10 guía la jerarquía visual. Predominan las superficies claras, el carbón y la arena organizan la página, y el bronce y el burdeos se reservan para detalles e interacciones. La administración usa su paleta neutra.
 
 | Propiedad | Valor |
 |---|---|
-| Fondo general | `#FFFFFF`. |
-| Fondo secundario y fotografías | `#F5F5F4`. |
-| Texto principal | `#111827`. |
-| Texto secundario | `#4B5563`. |
-| Color de acción | `#0F766E`; texto de botón blanco. |
-| Borde | `#E5E7EB`. |
+| Colores de administración | Blanco `#FFFFFF`, superficie `#F5F5F4`, textos `#111827` y `#4B5563`, acción `#0F766E` y borde `#E5E7EB`. |
 | Error | `#B91C1C`; siempre acompañado de texto. |
 | Tipografía | `system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`. |
 | Texto base | 16 px; interlineado 1,5. |
@@ -188,7 +195,7 @@ Navegación pública: nombre de la tienda con enlace a `/`, «La tienda» y «Ca
 | Tema | Claro; sin selector de modo oscuro. |
 | Animaciones | Transiciones de 160 ms; se suprimen con `prefers-reduced-motion`. |
 
-Esta paleta no representa una identidad comercial aprobada. Queda como diseño inicial ejecutable. Cambiar colores o tipografía posteriormente será un cambio de código; no se añade un constructor visual al panel. Mientras no haya logo se utiliza el nombre en texto y un favicon geométrico neutro generado como SVG local.
+Los colores y la tipografía se definen en el código. Mientras no haya logo, la cabecera muestra el nombre de la tienda y un icono de bolsa.
 
 ### 5.2. Distribución
 

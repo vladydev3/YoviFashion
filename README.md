@@ -13,7 +13,7 @@ Catálogo de una tienda física en Regla, La Habana. El sitio usa Astro 7 en sal
 - Administración de categorías de dos niveles y borrador de los datos del negocio, contactos, mapas y horario. Las revisiones protegen las ediciones hechas desde otra sesión.
 - Publicación local con validación de borradores, snapshot congelado, compilación de fichas y limpieza de fotografías sin referencias; en producción, el botón inicia el despliegue automático y su conciliación.
 - Vista previa local de publicaciones con una base Supabase remota mediante `npm run snapshot:remote`.
-- Quedan pendientes configurar y verificar los proveedores de Cloudflare Pages y Supabase para producción, además del envío y moderación de valoraciones.
+- Quedan pendientes configurar y verificar los proveedores de Cloudflare Pages y Supabase para producción.
 
 ## Vista previa
 

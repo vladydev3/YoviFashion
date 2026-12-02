@@ -37,10 +37,10 @@ const jsonLd = structuredData && JSON.stringify(structuredData).replace(/</g, '\
       </>
     )}
     {jsonLd && <script type="application/ld+json" set:html={jsonLd} />}
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/svg+xml" href={admin ? '/favicon.svg' : '/storemark.svg'} />
     <title>{title}</title>
   </head>
-  <body>
+  <body class:list={[!admin && 'public-site']}>
     <a class="sr-only focus:not-sr-only focus:absolute focus:z-10 focus:rounded-lg focus:bg-white focus:p-3" href="#contenido">Saltar al contenido</a>
     <slot />
   </body>

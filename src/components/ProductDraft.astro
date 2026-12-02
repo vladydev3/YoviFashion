@@ -326,7 +326,7 @@ const { edit = false } = Astro.props;
       deleteSection.hidden = false;
       deleteButton.addEventListener('click', async () => {
         if (submit.disabled || deleteButton.disabled) return;
-        if (!window.confirm('¿Eliminar este producto definitivamente? Se eliminarán sus variantes y valoraciones. Esta acción es irreversible.')) return;
+        if (!window.confirm('¿Eliminar este producto definitivamente? Se eliminarán sus variantes. Esta acción es irreversible.')) return;
         deleteButton.disabled = true;
         deleteStatus.textContent = 'Eliminando producto…';
         const { error } = await client.rpc('admin_delete_product', { p_product_id: productId, p_expected_revision: revision })

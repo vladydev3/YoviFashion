@@ -5,10 +5,8 @@ import { productImageUrl } from './image-url';
 import { invalidRange, type CatalogQuery } from './query';
 
 const category = z.object({ slug: catalogSlug, name: z.string().min(2) });
-const rating = z.object({ average: z.number().min(1).max(5).nullable(), count: z.int().nonnegative() });
 const response = z.object({ releaseId: z.uuid().nullable(), serverTime: z.iso.datetime({ offset: true }) });
 const item = snapshotProduct.pick({ id: true, slug: true, name: true, priceCents: true }).extend({
-  rating,
   thumbnail: catalogImage.pick({ thumbPath: true, thumbWidth: true, thumbHeight: true }),
 });
 const catalogList = response.extend({
@@ -25,7 +23,7 @@ const catalogList = response.extend({
     price: z.object({ min: snapshotProduct.shape.priceCents.nullable(), max: snapshotProduct.shape.priceCents.nullable() }),
   }),
 });
-const product = snapshotProduct.omit({ categoryIds: true }).extend({ categories: z.array(category).min(1), rating });
+const product = snapshotProduct.omit({ categoryIds: true }).extend({ categories: z.array(category).min(1) });
 const catalogProduct = response.extend({
   product: product.nullable(),
   code: z.enum(['NOT_AVAILABLE', 'NOT_FOUND']).nullable(),
@@ -113,12 +111,6 @@ export function watchCatalog<T>(load: (signal: AbortSignal) => Promise<T>, rende
     window.setInterval(() => { if (!failed) resume(); }, 60_000);
   }
   return { cancel, refresh };
-}
-
-const number = new Intl.NumberFormat('es', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-export function ratingLabel({ average, count }: z.infer<typeof rating>) {
-  if (average === null || count === 0) return 'Sin valoraciones';
-  return number.format(average) + ' de 5 · ' + count + (count === 1 ? ' valoración' : ' valoraciones');
 }
 
 export function showProductImage(img: HTMLImageElement, path: string, width: number, height: number, alt: string) {

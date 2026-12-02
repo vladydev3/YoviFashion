@@ -1,6 +1,6 @@
 import { formatPrice, genderLabels, priceInput } from '../contracts/product';
 import { catalogHref, catalogParams, catalogSearch, invalidRange, readCatalogQuery, type CatalogQuery } from './query';
-import { catalogConnected, listCatalog, ratingLabel, showProductImage, watchCatalog, type ListResult } from './public-catalog';
+import { catalogConnected, listCatalog, showProductImage, watchCatalog, type ListResult } from './public-catalog';
 
 const byId = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const root = byId('catalogo');
@@ -187,7 +187,6 @@ function renderItems(data: ListResult) {
       link.setAttribute('aria-label', item.name);
       card.querySelector('[data-name]')!.textContent = item.name;
       card.querySelector('[data-price]')!.textContent = formatPrice(item.priceCents);
-      card.querySelector('[data-rating]')!.textContent = ratingLabel(item.rating);
       const { thumbPath, thumbWidth, thumbHeight } = item.thumbnail;
       showProductImage(card.querySelector('img')!, thumbPath, thumbWidth, thumbHeight, '');
       fragment.append(card);

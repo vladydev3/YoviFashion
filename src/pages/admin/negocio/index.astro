@@ -63,6 +63,7 @@ import { businessTextFields } from '../../../lib/contracts/business';
       for (const item of form.querySelectorAll('[aria-invalid]')) item.removeAttribute('aria-invalid');
       notice.textContent = '';
       const draft = businessDraftSchema.safeParse({
+        phone: data.phone ?? '', tiktok_url: data.tiktok_url ?? '',
         ...Object.fromEntries(businessTextFields.map(({ key }) => [key, field(key).value.trim()])),
       });
       if (!draft.success) {

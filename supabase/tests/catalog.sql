@@ -86,10 +86,10 @@ select is(catalog_list(p_sizes => array['XL'])#>'{facets,sizes}', '["M"]'::jsonb
 select is(catalog_list(p_categories => array['ropa'], p_search => 'coral')#>>'{facets,categories,1,slug}', 'pantalones',
   'la faceta de categoría presenta descendientes bajo su padre');
 select is(catalog_list(p_order => 'precio-desc')#>>'{items,0,name}', 'Producto 03', 'precio descendente con desempate por nombre');
-select is(catalog_list(p_order => 'valoracion')#>>'{items,0,slug}', 'catalog-tap-3', 'valoración ordena por promedio');
-select is(catalog_list(p_order => 'valoracion')#>>'{items,1,slug}', 'catalog-tap-1', 'valoración desempata por cantidad aprobada');
+select throws_ok($$select catalog_list(p_order => 'valoracion')$$, '22023', 'INVALID_INPUT', 'la ordenación por valoración ya no está disponible');
+select ok(not (catalog_list()#>'{items,0}' ? 'rating'), 'la tarjeta no incluye valoraciones');
 select ok(not (catalog_list()#>'{items,0}' ?| array['description', 'variants', 'images']), 'tarjetas solo incluyen resumen y miniatura');
-select is(catalog_product('catalog-tap-1')#>>'{product,rating,count}', '2', 'la ficha cuenta solo votos aprobados');
+select ok(not (catalog_product('catalog-tap-1')->'product' ? 'rating'), 'la ficha no incluye valoraciones');
 select is(catalog_product('catalog-tap-1')#>>'{product,variants,1,available}', 'false', 'la disponibilidad actual sustituye a la congelada');
 select is(catalog_product('catalog-tap-27')->>'code', 'NOT_AVAILABLE', 'el agotado tiene aviso');
 select is(catalog_product('catalog-tap-28')->>'code', 'NOT_AVAILABLE', 'el retirado después de publicar tiene aviso');

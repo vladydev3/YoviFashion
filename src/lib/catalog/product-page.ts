@@ -2,7 +2,7 @@ import { formatPrice, genderLabels } from '../contracts/product';
 import { dimensions } from '../contracts/variants';
 import { catalogHref, catalogParams, readCatalogQuery } from './query';
 import { addItem, cartState, saveCart } from './cart';
-import { catalogConnected, getCatalogProduct, ratingLabel, showProductImage, validateCart, watchCatalog, type CatalogProduct } from './public-catalog';
+import { catalogConnected, getCatalogProduct, showProductImage, validateCart, watchCatalog, type CatalogProduct } from './public-catalog';
 
 const byId = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const root = byId('product-page');
@@ -136,7 +136,6 @@ function renderProduct(product: CatalogProduct) {
   byId('product-description').textContent = product.description;
   byId('product-description').hidden = !product.description?.trim();
   byId('product-gender').textContent = genderLabels[product.gender];
-  byId('product-rating').textContent = ratingLabel(product.rating);
   if (!previous || JSON.stringify(previous.categories) !== JSON.stringify(product.categories)) {
     const categories = product.categories.map(({ slug, name }) => {
       const item = document.createElement('li');

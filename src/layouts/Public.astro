@@ -12,28 +12,28 @@ const name = snapshot?.settings.name;
 ---
 <Base title={title} description={description ? metaDescription(description) : undefined} indexable={indexable}
   canonical={snapshot ? canonicalUrl(path) : undefined} image={image} structuredData={structuredData}>
-  <header class="border-b border-line">
+  <header class="border-b border-accent bg-ink text-white">
     <div class="container-content flex min-h-[60px] items-center justify-between gap-2 py-1.5 sm:min-h-[72px]">
       <a class="flex min-h-12 min-w-0 items-center gap-2 font-semibold tracking-tight" href="/">
-        <img class="hidden shrink-0 min-[400px]:block" src="/favicon.svg" alt="" width="32" height="32" />
+        <img class="shrink-0" src="/storemark.svg" alt="" width="32" height="32" />
         <span class="wrap-anywhere">{name ?? 'Catálogo'}</span>
       </a>
       <nav aria-label="Principal" class="hidden shrink-0 items-center gap-1 sm:flex">
         <a class="nav-link" href="/tienda/" aria-current={path === '/tienda/' ? 'page' : undefined}>La tienda</a>
         <a class="nav-link" href="/carrito/" aria-current={path === '/carrito/' ? 'page' : undefined}>
-          Carrito <span data-cart-count class="rounded-full bg-white px-2 text-xs leading-5 text-ink ring-1 ring-line">0</span>
+          Carrito <span data-cart-count class="rounded-full bg-highlight px-2 text-xs leading-5 text-white">0</span>
         </a>
       </nav>
     </div>
   </header>
-  <main class="flex-1 pb-[calc(4rem+env(safe-area-inset-bottom))] sm:pb-0" id="contenido" tabindex="-1">
+  <main class="flex-1" id="contenido" tabindex="-1">
     <p class="container-content mt-4 text-sm text-danger" id="cart-global-notice" role="status" hidden></p>
     <noscript>
       <p class="container-content mt-4 text-sm text-muted">Activa JavaScript para consultar el catálogo actualizado y usar el carrito o la administración.</p>
     </noscript>
     <slot />
   </main>
-  <nav aria-label="Navegación principal" class="fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgb(17_24_39_/_0.06)] sm:hidden">
+  <nav aria-label="Navegación principal" class="fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 border-t border-accent bg-white pb-[env(safe-area-inset-bottom)] sm:hidden">
     <a class="nav-link min-h-16 flex-col justify-center gap-1 rounded-none py-1 text-xs" href="/" aria-current={catalogActive ? 'page' : undefined}>
       <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
       Catálogo
@@ -44,12 +44,12 @@ const name = snapshot?.settings.name;
     </a>
     <a class="nav-link min-h-16 flex-col justify-center gap-1 rounded-none py-1 text-xs" href="/carrito/" aria-current={path === '/carrito/' ? 'page' : undefined}>
       <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h2l2.4 11.4a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 2-1.6L21 7H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg>
-      <span class="inline-flex items-center gap-1">Carrito <span data-cart-count class="rounded-full bg-white px-2 text-xs leading-5 text-ink ring-1 ring-line">0</span></span>
+      <span class="inline-flex items-center gap-1">Carrito <span data-cart-count class="rounded-full bg-highlight px-2 text-xs leading-5 text-white">0</span></span>
     </a>
   </nav>
-  <footer class="mt-16 border-t border-line bg-surface sm:mt-24">
+  <footer class="mt-16 border-t border-accent bg-ink pb-[calc(4rem+env(safe-area-inset-bottom))] sm:mt-24 sm:pb-0">
     <div class="container-content flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-5">
-      <p class="text-sm text-muted">Regla, La Habana · Cuba</p>
+      <p class="text-sm text-surface">Regla, La Habana · Cuba</p>
     </div>
   </footer>
 </Base>

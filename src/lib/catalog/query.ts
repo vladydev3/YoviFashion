@@ -5,9 +5,8 @@ import { catalogSlug, snapshotProduct } from '../contracts/snapshot';
 export const sorts = {
   'precio-asc': 'Precio de menor a mayor',
   'precio-desc': 'Precio de mayor a menor',
-  valoracion: 'Mejor valoración',
 } as const;
-const sort = z.enum(['precio-asc', 'precio-desc', 'valoracion']);
+const sort = z.enum(['precio-asc', 'precio-desc']);
 const size = z.string().trim().min(1).refine((value) => Array.from(value).length <= 20);
 const gender = snapshotProduct.shape.gender;
 

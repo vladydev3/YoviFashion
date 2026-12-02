@@ -8,25 +8,27 @@ const snapshot = localSnapshot()?.snapshot ?? (import.meta.env.DEV ? await devPu
 const name = snapshot?.settings.name;
 ---
 <Public title={name ?? 'Catálogo de la tienda'} description={snapshot?.settings.description ?? undefined} indexable={!!snapshot}>
-  <div class="container-content mt-4 sm:mt-6" id="catalogo" data-release={snapshot?.releaseId}>
-    <h1 class="sr-only">{name ?? 'Catálogo'}</h1>
-    <div id="catalog-controls" hidden>
-      <form id="catalog-search" class="mb-3" role="search">
-        <label class="sr-only" for="q">Buscar productos</label>
-        <div class="flex flex-wrap gap-2">
-          <input class="min-w-0 flex-1 basis-36" id="q" name="q" type="search" maxlength="100" placeholder="Buscar productos" />
-          <button class="button" type="submit">Buscar</button>
-          <button class="button-secondary" id="clear-search" type="button" hidden>Limpiar búsqueda</button>
-        </div>
-      </form>
+  <div class="container-content pt-4 sm:pt-8" id="catalogo" data-release={snapshot?.releaseId}>
+    <div class="mb-4 grid gap-4 rounded-xl bg-surface p-4 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:gap-6 sm:p-5">
+      <h1 class="text-2xl sm:text-4xl">Catálogo</h1>
+      <div id="catalog-controls" hidden>
+        <form id="catalog-search" role="search">
+          <label class="sr-only" for="q">Buscar productos</label>
+          <div class="flex flex-wrap gap-2">
+            <input class="min-w-0 flex-1 basis-36" id="q" name="q" type="search" maxlength="100" placeholder="Buscar productos" />
+            <button class="button" type="submit">Buscar</button>
+            <button class="button-secondary" id="clear-search" type="button" hidden>Limpiar búsqueda</button>
+          </div>
+        </form>
+      </div>
     </div>
 
     <div class="grid items-start gap-5 lg:grid-cols-[11rem_minmax(0,1fr)]" id="catalog-layout">
-      <aside id="catalog-filters-sidebar" class="hidden rounded-xl border border-line lg:sticky lg:top-4 lg:block" aria-labelledby="catalog-filter-heading" hidden>
+      <aside id="catalog-filters-sidebar" class="hidden rounded-xl border border-line bg-surface lg:sticky lg:top-4 lg:block" aria-labelledby="catalog-filter-heading" hidden>
         <h2 class="border-b border-line px-3 py-3 text-base sm:text-base" id="catalog-filter-heading" tabindex="-1">Filtros</h2>
       </aside>
-      <dialog id="catalog-filters-dialog" class="fixed inset-x-0 top-auto bottom-0 m-0 max-h-[85dvh] w-full max-w-none overflow-y-auto rounded-t-2xl border border-line bg-white pb-[env(safe-area-inset-bottom)] backdrop:bg-ink/50" aria-labelledby="catalog-sheet-heading">
-        <div class="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-line bg-white px-4 py-2">
+      <dialog id="catalog-filters-dialog" class="fixed inset-x-0 top-auto bottom-0 m-0 max-h-[85dvh] w-full max-w-none overflow-y-auto rounded-t-2xl border border-line bg-white pb-[env(safe-area-inset-bottom)] text-ink backdrop:bg-ink/50" aria-labelledby="catalog-sheet-heading">
+        <div class="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-line bg-surface px-4 py-2">
           <h2 id="catalog-sheet-heading">Filtros</h2>
           <button class="button-secondary" id="catalog-filters-close" type="button" autofocus>Cerrar</button>
         </div>
@@ -49,11 +51,11 @@ const name = snapshot?.settings.name;
       </dialog>
 
       <section id="catalog-results" aria-label="Resultados del catálogo" class="min-w-0 lg:col-span-2">
-        <div id="catalog-options" class="mb-4" hidden>
+        <div id="catalog-options" class="mb-4 border-b border-line pb-3" hidden>
           <div class="flex flex-wrap items-center gap-2">
             <button class="button-secondary grow basis-24 lg:hidden" id="catalog-filters-open" type="button" aria-haspopup="dialog" aria-controls="catalog-filters-dialog">Filtros</button>
             <label class="sr-only" for="catalog-order">Ordenar por</label>
-            <select class="w-auto min-w-0 grow basis-36 lg:ml-auto lg:grow-0" id="catalog-order">
+            <select class="w-auto max-w-full grow lg:ml-auto lg:grow-0" id="catalog-order">
               {Object.entries(sorts).map(([value, label]) => <option value={value}>{label}</option>)}
             </select>
             <p id="catalog-count" class="w-full text-sm text-muted lg:order-first lg:w-auto" role="status"></p>
@@ -91,15 +93,14 @@ const name = snapshot?.settings.name;
 
   <template id="catalog-card">
     <li class="min-w-0">
-      <a class="group flex h-full flex-col overflow-hidden rounded-xl border border-line hover:border-action">
+      <a class="group flex h-full flex-col overflow-hidden rounded-xl border border-line hover:border-accent">
         <div class="grid aspect-[4/5] place-items-center bg-surface">
           <img class="h-full w-full object-contain" alt="" loading="lazy" decoding="async" />
           <p class="px-2 text-center text-xs text-muted" hidden>Imagen no disponible</p>
         </div>
-        <div class="flex flex-1 flex-col gap-1 p-3 sm:p-4">
-          <h2 class="text-base leading-snug font-semibold wrap-anywhere group-hover:text-action sm:text-base" data-name></h2>
-          <p class="mt-auto pt-1 font-semibold" data-price></p>
-          <p class="text-xs text-muted" data-rating></p>
+        <div class="flex flex-1 flex-col gap-2 border-t border-line p-3 sm:p-4">
+          <h2 class="text-base leading-snug font-semibold wrap-anywhere group-hover:text-highlight sm:text-base" data-name></h2>
+          <p class="mt-auto font-semibold tabular-nums text-highlight" data-price></p>
         </div>
       </a>
     </li>

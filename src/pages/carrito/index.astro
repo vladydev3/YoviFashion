@@ -4,29 +4,31 @@ import Public from '../../layouts/Public.astro';
 <Public title="Carrito | Catálogo de la tienda">
   <div class="container-content py-10 sm:py-16">
     <h1>Carrito</h1>
-    <p class="mt-3 text-muted">La tienda confirmará disponibilidad, cantidad, pago y condiciones de entrega por WhatsApp.</p>
+    <p class="mt-3 max-w-[70ch] text-muted">La tienda confirmará disponibilidad, cantidad, pago y condiciones de entrega por WhatsApp.</p>
     <p id="cart-storage-notice" class="mt-4 text-sm text-danger" role="status"></p>
     <section id="cart-empty" class="mt-8 max-w-2xl rounded-xl border border-line bg-surface p-6 sm:p-8" hidden>
       <h2>Tu carrito está vacío</h2>
       <p class="mt-2 text-muted">Los productos que agregues aparecerán aquí.</p>
       <a class="button mt-5" href="/">Ver catálogo</a>
     </section>
-    <section id="cart-content" class="mt-8 max-w-3xl" aria-label="Productos del carrito" hidden>
+    <section id="cart-content" class="mt-8 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,23rem)] lg:gap-8" aria-label="Productos del carrito" hidden>
       <div id="cart-items" class="space-y-4"></div>
-      <p id="cart-check-status" class="mt-5 text-sm" role="status"></p>
-      <button id="cart-retry" class="button-secondary mt-3" type="button" hidden>Reintentar</button>
-      <p class="mt-5 text-xl font-semibold">Total válido: <span id="cart-total">—</span></p>
-      <button id="cart-accept" class="button-secondary mt-4" type="button" hidden>Aceptar precios actualizados</button>
-      <p id="cart-contact" class="mt-4 text-sm text-muted"></p>
-      <div class="mt-4 flex flex-wrap gap-3">
-        <button id="cart-whatsapp" class="button" type="button" disabled>Consultar por WhatsApp</button>
-        <button id="cart-copy" class="button-secondary" type="button" disabled>Copiar listado completo</button>
-        <button id="cart-clear" class="button-secondary" type="button">Vaciar carrito</button>
-      </div>
-      <div id="cart-manual" class="mt-5" hidden>
-        <label for="cart-message">Listado completo</label>
-        <p id="cart-manual-help" class="mt-1 text-sm text-muted"></p>
-        <textarea id="cart-message" class="mt-2" rows="10" readonly></textarea>
+      <div class="min-w-0 rounded-xl bg-surface p-5 sm:p-6">
+        <p id="cart-check-status" class="text-sm" role="status"></p>
+        <button id="cart-retry" class="button-secondary mt-3" type="button" hidden>Reintentar</button>
+        <p class="mt-4 flex flex-wrap justify-between gap-x-3 border-t border-line pt-4 text-xl font-semibold">Total válido: <span class="text-highlight" id="cart-total">—</span></p>
+        <button id="cart-accept" class="button-secondary mt-4" type="button" hidden>Aceptar precios actualizados</button>
+        <p id="cart-contact" class="mt-4 text-sm text-muted"></p>
+        <div class="mt-4 flex flex-wrap gap-3">
+          <button id="cart-whatsapp" class="button w-full" type="button" disabled>Consultar por WhatsApp</button>
+          <button id="cart-copy" class="button-secondary grow text-sm" type="button" disabled>Copiar listado completo</button>
+          <button id="cart-clear" class="text-link min-h-12 px-2 text-sm" type="button">Vaciar carrito</button>
+        </div>
+        <div id="cart-manual" class="mt-5" hidden>
+          <label for="cart-message">Listado completo</label>
+          <p id="cart-manual-help" class="mt-1 text-sm text-muted"></p>
+          <textarea id="cart-message" class="mt-2" rows="10" readonly></textarea>
+        </div>
       </div>
     </section>
   </div>
