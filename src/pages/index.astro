@@ -9,6 +9,10 @@ const name = snapshot?.settings.name;
 ---
 <Public title={name ?? 'Catálogo de la tienda'} description={snapshot?.settings.description ?? undefined} indexable={!!snapshot}>
   <div class="container-content pt-4 sm:pt-8" id="catalogo" data-release={snapshot?.releaseId}>
+    <fieldset id="facet-categories" class="mb-4 rounded-xl border border-line bg-surface px-4 pb-4 sm:px-5" hidden>
+      <legend class="px-1 text-xl font-semibold" tabindex="-1">Categorías</legend>
+      <div class="flex flex-wrap gap-2"></div>
+    </fieldset>
     <div class="mb-4 grid gap-4 rounded-xl bg-surface p-4 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:gap-6 sm:p-5">
       <h1 class="text-2xl sm:text-4xl">Catálogo</h1>
       <div id="catalog-controls" hidden>
@@ -33,7 +37,6 @@ const name = snapshot?.settings.name;
           <button class="button-secondary" id="catalog-filters-close" type="button" autofocus>Cerrar</button>
         </div>
         <div id="catalog-filters" class="space-y-4 px-4 py-4 text-sm lg:px-3">
-          <fieldset id="facet-categories" hidden><legend class="font-semibold">Categoría</legend><div class="mt-1"></div></fieldset>
           <fieldset id="facet-sizes" hidden><legend class="font-semibold">Talla</legend><div class="mt-1"></div></fieldset>
           <fieldset id="facet-genders" hidden><legend class="font-semibold">Género</legend><div class="mt-1"></div></fieldset>
           <form id="catalog-price" novalidate>

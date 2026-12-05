@@ -123,7 +123,9 @@ function renderFacet(key: FacetKey, entries: { value: string; name: string; nest
   const fragment = document.createDocumentFragment();
   for (const { value, name, nested } of entries) {
     const label = document.createElement('label');
-    label.className = 'flex min-h-11 items-center gap-2 break-words' + (nested ? ' pl-3' : '');
+    label.className = key === 'p_categories'
+      ? 'flex min-h-11 items-center gap-2 rounded-xl border border-line bg-white px-3 text-sm break-words' + (nested ? ' pl-6' : '')
+      : 'flex min-h-11 items-center gap-2 break-words' + (nested ? ' pl-3' : '');
     const input = document.createElement('input');
     input.type = 'checkbox';
     input.className = 'size-4 shrink-0 accent-action';
@@ -140,7 +142,7 @@ function renderFacet(key: FacetKey, entries: { value: string; name: string; nest
   field.hidden = entries.length === 0;
   if (focused) {
     const input = [...container.querySelectorAll('input')].find((entry) => entry.value === focused);
-    (input ?? (desktop.matches ? byId('catalog-filter-heading') : closeFilters)).focus({ preventScroll: true });
+    (input ?? (key === 'p_categories' ? search : desktop.matches ? byId('catalog-filter-heading') : closeFilters)).focus({ preventScroll: true });
   }
 }
 
@@ -212,6 +214,7 @@ function render(data: ListResult | null) {
   results.classList.toggle('lg:col-span-2', !ready);
   options.hidden = !ready;
   if (!ready) {
+    fields.p_categories.hidden = true;
     cards.hidden = true;
     pages.hidden = true;
     if (!data) updateNotice('No pudimos consultar el catálogo', 'El servicio no está disponible temporalmente.', 'retry');

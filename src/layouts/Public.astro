@@ -12,7 +12,7 @@ const name = snapshot?.settings.name;
 ---
 <Base title={title} description={description ? metaDescription(description) : undefined} indexable={indexable}
   canonical={snapshot ? canonicalUrl(path) : undefined} image={image} structuredData={structuredData}>
-  <header class="border-b border-accent bg-ink text-white">
+  <header class="border-b border-line bg-white text-ink">
     <div class="container-content flex min-h-[60px] items-center justify-between gap-2 py-1.5 sm:min-h-[72px]">
       <a class="flex min-h-12 min-w-0 items-center gap-2 font-semibold tracking-tight" href="/">
         <img class="shrink-0" src="/storemark.svg" alt="" width="32" height="32" />
@@ -33,7 +33,7 @@ const name = snapshot?.settings.name;
     </noscript>
     <slot />
   </main>
-  <nav aria-label="Navegación principal" class="fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 border-t border-accent bg-white pb-[env(safe-area-inset-bottom)] sm:hidden">
+  <nav aria-label="Navegación principal" class="fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] sm:hidden">
     <a class="nav-link min-h-16 flex-col justify-center gap-1 rounded-none py-1 text-xs" href="/" aria-current={catalogActive ? 'page' : undefined}>
       <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
       Catálogo
@@ -47,9 +47,9 @@ const name = snapshot?.settings.name;
       <span class="inline-flex items-center gap-1">Carrito <span data-cart-count class="rounded-full bg-highlight px-2 text-xs leading-5 text-white">0</span></span>
     </a>
   </nav>
-  <footer class="mt-16 border-t border-accent bg-ink pb-[calc(4rem+env(safe-area-inset-bottom))] sm:mt-24 sm:pb-0">
+  <footer class="mt-16 border-t border-line bg-surface pb-[calc(4rem+env(safe-area-inset-bottom))] sm:mt-24 sm:pb-0">
     <div class="container-content flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-5">
-      <p class="text-sm text-surface">Regla, La Habana · Cuba</p>
+      <p class="text-sm text-muted">Regla, La Habana · Cuba</p>
     </div>
   </footer>
 </Base>

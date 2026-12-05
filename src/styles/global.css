@@ -41,11 +41,13 @@
 
   .public-site {
     --color-ink: #171717;
-    --color-white: #faf8f5;
-    --color-surface: #d8c7b5;
-    --color-muted: #594b3c;
-    --color-line: #c5b39e;
-    --color-action: var(--color-accent);
+    --color-white: #ffffff;
+    --color-surface: #f3f4f6;
+    --color-muted: #4b5563;
+    --color-line: #d1d5db;
+    --color-accent: #6b7280;
+    --color-highlight: #b91c1c;
+    --color-action: #b91c1c;
   }
 
   .public-site :focus-visible { @apply outline-accent; }
@@ -54,9 +56,9 @@
   .public-site :is(input, textarea)::placeholder { @apply text-muted; }
   .public-site input[type="checkbox"] { @apply accent-highlight; }
   .public-site .nav-link:focus-visible { @apply -outline-offset-4; }
-  .public-site header .nav-link:not([aria-current="page"]) { @apply text-white hover:bg-surface hover:text-ink; }
+  .public-site header .nav-link:not([aria-current="page"]) { @apply text-muted hover:bg-surface hover:text-ink; }
   .public-site .nav-link[aria-current="page"] { @apply bg-surface font-semibold text-highlight ring-0; }
-  .public-site .button { @apply bg-ink hover:bg-highlight disabled:bg-white disabled:ring-1 disabled:ring-accent; }
+  .public-site .button { @apply bg-action hover:bg-red-800 disabled:bg-white disabled:ring-1 disabled:ring-accent; }
   .public-site .button-secondary { @apply border-accent; }
   .public-site .text-link { @apply text-highlight decoration-highlight/60 hover:decoration-highlight; }
 }
